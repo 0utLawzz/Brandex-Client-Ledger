@@ -22,22 +22,21 @@
       var tbody = document.getElementById('recentTableBody') || document.querySelector('#recentTable tbody');
       if (!tbody || !window.mem) return;
       var rows = (mem.entries || []).slice(0, 10);
-      tbody.innerHTML = '';
       if (!rows.length) {
         tbody.innerHTML = '<tr><td colspan="7" class="empty">No entries yet</td></tr>';
         return;
       }
-      rows.forEach(function (e) {
-        var code = (e.clients && e.clients.client_code) || '—';
-        var tm = (e.cases && (e.cases.tm_no || e.cases.application_name)) || e.details || '—';
+      tbody.innerHTML = rows.map(function (e) {
+        var code = clientDisplayText((e.clients && e.clients.client_code) || '—');
+        var tm = clientDisplayText((e.cases && (e.cases.tm_no || e.cases.application_name)) || e.details || '—');
         var voidMark = e.voided_at ? ' · VOID' : '';
-        var stageHtml = (typeof stageBadge === 'function') ? stageBadge(e.stage) : (e.stage || '—');
-        tbody.innerHTML += '<tr class="' + e.entry_type + '-row" style="' + (e.voided_at ? 'opacity:.45' : '') + '">' +
-          '<td class="date-cell">' + (e.entry_date || '') + '</td><td><strong>' + code + '</strong></td>' +
-          '<td>' + e.entry_type + voidMark + '</td><td>' + stageHtml + '</td><td><strong>' + tm + '</strong></td>' +
+        var stageHtml = (typeof stageBadge === 'function') ? stageBadge(e.stage) : clientDisplayText(e.stage || '—');
+        return '<tr class="' + clientDisplayText(e.entry_type) + '-row" style="' + (e.voided_at ? 'opacity:.45' : '') + '">' +
+          '<td class="date-cell">' + clientDisplayText(e.entry_date || '') + '</td><td><strong>' + code + '</strong></td>' +
+          '<td>' + clientDisplayText(e.entry_type) + voidMark + '</td><td>' + stageHtml + '</td><td><strong>' + tm + '</strong></td>' +
           '<td class="amt-due">' + (e.amount_due ? fmt(e.amount_due) : '') + '</td>' +
           '<td class="amt-rec">' + (e.amount_received ? fmt(e.amount_received) : '') + '</td></tr>';
-      });
+      }).join('');
     };
   }
 
@@ -78,56 +77,66 @@
     var code = document.getElementById('cCode').value.trim();
     if (!code) return toast('Client code required');
     if (!sb) return toast('Supabase required');
+    var emailVal = (document.getElementById('cEmail') && document.getElementById('cEmail').value.trim()) || '';
+    if (emailVal && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailVal)) {
+      return toast('Enter a valid client email address');
+    }
+    var headerBal = Number(document.getElementById('cHeader').value);
+    if (!Number.isFinite(headerBal)) return toast('Enter a valid opening balance');
     var payload = {
       series_id: document.getElementById('cSeries').value || null,
       client_code: code,
       client_name: document.getElementById('cName').value.trim(),
       city: document.getElementById('cCity').value.trim(),
-      email: (document.getElementById('cEmail') && document.getElementById('cEmail').value.trim()) || null,
+      email: emailVal || null,
       phone: (document.getElementById('cPhone') && document.getElementById('cPhone').value.trim()) || null,
       postal_address: (document.getElementById('cPostalAddress') && document.getElementById('cPostalAddress').value.trim()) || null,
-      header_balance: Number(document.getElementById('cHeader').value) || 0
+      header_balance: headerBal || 0
     };
     var rates = {
-      S1: Number(document.getElementById('rS1').value) || 0,
-      S2: Number(document.getElementById('rS2').value) || 0,
-      S3: Number(document.getElementById('rS3').value) || 0,
-      S4: Number(document.getElementById('rS4').value) || 0
+      S1: Math.max(0, Number(document.getElementById('rS1').value) || 0),
+      S2: Math.max(0, Number(document.getElementById('rS2').value) || 0),
+      S3: Math.max(0, Number(document.getElementById('rS3').value) || 0),
+      S4: Math.max(0, Number(document.getElementById('rS4').value) || 0)
     };
-    var data, error;
-    if (window._editClientId) {
-      var res = await sb.from('clients').update(payload).eq('id', window._editClientId).select().single();
-      data = res.data; error = res.error;
-      if (error && (String(error.message).includes('email') || String(error.message).includes('phone') || String(error.message).includes('postal_address'))) {
-        if (String(error.message).includes('postal_address')) delete payload.postal_address;
-        if (String(error.message).includes('email') || String(error.message).includes('phone')) { delete payload.email; delete payload.phone; }
-        res = await sb.from('clients').update(payload).eq('id', window._editClientId).select().single();
+    try {
+      var data, error;
+      if (window._editClientId) {
+        var res = await sb.from('clients').update(payload).eq('id', window._editClientId).select().single();
         data = res.data; error = res.error;
-      }
-    } else {
-      var res2 = await sb.from('clients').insert(payload).select().single();
-      data = res2.data; error = res2.error;
-      if (error && (String(error.message).includes('email') || String(error.message).includes('phone') || String(error.message).includes('postal_address'))) {
-        if (String(error.message).includes('postal_address')) delete payload.postal_address;
-        if (String(error.message).includes('email') || String(error.message).includes('phone')) { delete payload.email; delete payload.phone; }
-        res2 = await sb.from('clients').insert(payload).select().single();
+        if (error && (String(error.message).includes('email') || String(error.message).includes('phone') || String(error.message).includes('postal_address'))) {
+          if (String(error.message).includes('postal_address')) delete payload.postal_address;
+          if (String(error.message).includes('email') || String(error.message).includes('phone')) { delete payload.email; delete payload.phone; }
+          res = await sb.from('clients').update(payload).eq('id', window._editClientId).select().single();
+          data = res.data; error = res.error;
+        }
+      } else {
+        var res2 = await sb.from('clients').insert(payload).select().single();
         data = res2.data; error = res2.error;
+        if (error && (String(error.message).includes('email') || String(error.message).includes('phone') || String(error.message).includes('postal_address'))) {
+          if (String(error.message).includes('postal_address')) delete payload.postal_address;
+          if (String(error.message).includes('email') || String(error.message).includes('phone')) { delete payload.email; delete payload.phone; }
+          res2 = await sb.from('clients').insert(payload).select().single();
+          data = res2.data; error = res2.error;
+        }
       }
+      if (error) return toast(error.message);
+      var rateRows = Object.keys(rates).map(function (stage) {
+        return { client_id: data.id, stage: stage, amount: rates[stage] };
+      });
+      var rateSave = await sb.from('client_stage_rates').upsert(rateRows, { onConflict: 'client_id,stage' });
+      if (rateSave.error) return toast('CLIENT SAVED, BUT STAGE RATES FAILED: ' + rateSave.error.message);
+      toast(!('postal_address' in payload) && document.getElementById('cPostalAddress').value.trim()
+        ? 'CLIENT SAVED. POSTAL ADDRESS NEEDS THE DATABASE MIGRATION.'
+        : (window._editClientId ? 'Client updated' : 'Client saved'));
+      window._editClientId = null;
+      closeModal('modalClient');
+      await loadClients();
+      if (typeof renderClients === 'function') renderClients();
+      loadDashboard();
+    } catch (err) {
+      toast('Could not save client: ' + (err && err.message ? err.message : 'Network error'));
     }
-    if (error) return toast(error.message);
-    var rateRows = Object.keys(rates).map(function (stage) {
-      return { client_id: data.id, stage: stage, amount: rates[stage] };
-    });
-    var rateSave = await sb.from('client_stage_rates').upsert(rateRows, { onConflict: 'client_id,stage' });
-    if (rateSave.error) return toast('CLIENT SAVED, BUT STAGE RATES FAILED: ' + rateSave.error.message);
-    toast(!('postal_address' in payload) && document.getElementById('cPostalAddress').value.trim()
-      ? 'CLIENT SAVED. POSTAL ADDRESS NEEDS THE DATABASE MIGRATION.'
-      : (window._editClientId ? 'Client updated' : 'Client saved'));
-    window._editClientId = null;
-    closeModal('modalClient');
-    await loadClients();
-    if (typeof renderClients === 'function') renderClients();
-    loadDashboard();
   };
 
   if (typeof renderClients === 'function') {
@@ -173,12 +182,16 @@
       ? 'RESTORE ' + (client.client_code || 'THIS CLIENT') + ' TO ACTIVE CLIENTS?'
       : 'DELETE ' + (client.client_code || 'THIS CLIENT') + ' FROM THE ACTIVE LIST? ITS CASES, CHARGES, RECEIPTS AND HISTORY WILL BE PRESERVED AND CAN BE RESTORED.';
     if (!window.confirm(message)) return;
-    var result = await sb.from('clients').update({ is_active: !!restore }).eq('id', clientId);
-    if (result.error) return toast(result.error.message.toUpperCase());
-    await loadClients();
-    renderClients();
-    await loadDashboard();
-    toast(restore ? 'CLIENT RESTORED' : 'CLIENT DELETED · HISTORY PRESERVED');
+    try {
+      var result = await sb.from('clients').update({ is_active: !!restore }).eq('id', clientId);
+      if (result.error) return toast(result.error.message.toUpperCase());
+      await loadClients();
+      renderClients();
+      await loadDashboard();
+      toast(restore ? 'CLIENT RESTORED' : 'CLIENT DELETED · HISTORY PRESERVED');
+    } catch (err) {
+      toast('CLIENT STATUS UPDATE FAILED: ' + (err && err.message ? err.message : 'NETWORK ERROR'));
+    }
   };
 
   openClientLedger = async function (clientId) {
@@ -223,10 +236,9 @@
       rows.forEach(function (e) {
         if (e.cases && e.cases.id) cases[e.cases.id] = e.cases.tm_no || e.cases.application_name || e.cases.folder_no || String(e.cases.id).slice(0, 8);
       });
-      sel.innerHTML = '<option value="">All cases / TM</option>';
-      Object.keys(cases).forEach(function (k) {
-        sel.innerHTML += '<option value="' + k + '">' + cases[k] + '</option>';
-      });
+      sel.innerHTML = '<option value="">All cases / TM</option>' + Object.keys(cases).map(function (k) {
+        return '<option value="' + clientDisplayText(k) + '">' + clientDisplayText(cases[k]) + '</option>';
+      }).join('');
     }
     window._ledgerRows = rows;
     if (typeof renderClientEntries === 'function') renderClientEntries(rows);
@@ -255,33 +267,38 @@
       var tm = document.getElementById('chTM').value.trim();
       var stage = document.getElementById('chStage').value;
       var amount = Number(document.getElementById('chAmount').value);
-      if (!clientId || !amount) return toast('Client and amount required');
+      if (!clientId || !Number.isFinite(amount) || amount <= 0) return toast('Client and a positive amount are required');
       if (stage !== 'S1' && !tm) return toast('TRADEMARK NUMBER REQUIRED FOR ' + (typeof stageLabel === 'function' ? stageLabel(stage) : stage));
       if (!sb) return toast('Supabase required');
-      var tmNorm = typeof normalizeTM === 'function' ? normalizeTM(tm) : (tm ? String(tm).replace(/[^0-9]/g, '') : null);
-      if (tmNorm) {
-        var q = await sb.from('cases').select('id, client_id, tm_no, clients(client_code, client_name)').eq('tm_no_normalized', tmNorm).maybeSingle();
-        if (q.data && q.data.client_id !== clientId) {
-          var owner = q.data.clients ? ((q.data.clients.client_code || '') + ' — ' + (q.data.clients.client_name || '')) : 'another client';
-          return toast('TRADEMARK NUMBER ' + tm + ' ALREADY BELONGS TO ' + owner + '. CANNOT ADD TO THIS LEDGER.');
-        }
-      }
-      if (tmNorm && stage) {
-        var caseRows = await sb.from('cases').select('id').eq('tm_no_normalized', tmNorm).eq('client_id', clientId).maybeSingle();
-        if (caseRows.data) {
-          var entries = await sb.from('ledger_entries').select('stage').eq('case_id', caseRows.data.id).eq('entry_type', 'charge').is('voided_at', null);
-          var maxOrd = 0;
-          (entries.data || []).forEach(function (e) {
-            var o = STAGE_ORDER[e.stage] || 0;
-            if (o > maxOrd) maxOrd = o;
-          });
-          var want = STAGE_ORDER[stage] || 0;
-          if (want < maxOrd) {
-            return toast('STAGES ONLY MOVE FORWARD. HIGHEST STAGE ON THIS CASE IS STAGE ' + maxOrd + '. CANNOT POST STAGE ' + want + '.');
+      try {
+        var tmNorm = typeof normalizeTM === 'function' ? normalizeTM(tm) : (tm ? String(tm).replace(/[^0-9]/g, '') : null);
+        if (tmNorm) {
+          var q = await sb.from('cases').select('id, client_id, tm_no, clients(client_code, client_name)').eq('tm_no_normalized', tmNorm).maybeSingle();
+          if (q.error) return toast('Case check failed: ' + q.error.message);
+          if (q.data && q.data.client_id !== clientId) {
+            var owner = q.data.clients ? ((q.data.clients.client_code || '') + ' — ' + (q.data.clients.client_name || '')) : 'another client';
+            return toast('TRADEMARK NUMBER ' + tm + ' ALREADY BELONGS TO ' + owner + '. CANNOT ADD TO THIS LEDGER.');
           }
         }
+        if (tmNorm && stage) {
+          var caseRows = await sb.from('cases').select('id').eq('tm_no_normalized', tmNorm).eq('client_id', clientId).maybeSingle();
+          if (caseRows.data) {
+            var entries = await sb.from('ledger_entries').select('stage').eq('case_id', caseRows.data.id).eq('entry_type', 'charge').is('voided_at', null);
+            var maxOrd = 0;
+            (entries.data || []).forEach(function (e) {
+              var o = STAGE_ORDER[e.stage] || 0;
+              if (o > maxOrd) maxOrd = o;
+            });
+            var want = STAGE_ORDER[stage] || 0;
+            if (want < maxOrd) {
+              return toast('STAGES ONLY MOVE FORWARD. HIGHEST STAGE ON THIS CASE IS STAGE ' + maxOrd + '. CANNOT POST STAGE ' + want + '.');
+            }
+          }
+        }
+        return await _sc();
+      } catch (err) {
+        toast('Charge validation failed: ' + (err && err.message ? err.message : 'Network error'));
       }
-      return _sc();
     };
   }
 
@@ -339,65 +356,53 @@
   else { applyChrome(); wirePrintCurrent(); }
   setTimeout(wirePrintCurrent, 600);
 
-  // Print CSS — small logo top + aligned 2-col banks
+  // Print CSS — minimal monochrome, white backgrounds, toner-friendly
   (function () {
     var old = document.getElementById('bx-print-fix');
     if (old) old.remove();
     var s = document.createElement('style');
     s.id = 'bx-print-fix';
-    var D = '#293A50';
-    var G = '#0F766E';
-    var O = '#C63D33';
+    var INK = '#111827';
+    var MUTED = '#4B5563';
+    var RULE = '#D1D5DB';
     s.textContent =
       '@media print{' +
-      '.navbar,.tb,.lh-actions,.no-print,.ni,.nb-stats,.nb-nav,.main,.page,.mo,.toast{display:none!important;}' +
-      'body{background:#fff!important;margin:0;color:' + D + '!important;}' +
-      '#printArea{display:block!important;visibility:visible!important;position:static!important;width:100%!important;color:' + D + '!important;}' +
+      '.navbar,.tb,.lh-actions,.no-print,.ni,.nb-stats,.nb-nav,.main,.page,.mo,.toast,.workspace-footer{display:none!important;}' +
+      'html,body{background:#fff!important;margin:0;color:' + INK + '!important;}' +
+      '#printArea{display:block!important;visibility:visible!important;position:static!important;width:100%!important;background:#fff!important;color:' + INK + '!important;}' +
       '#printArea table{display:table!important;width:100%!important;border-collapse:collapse!important;}' +
       '#printArea thead{display:table-header-group!important;}' +
       '#printArea tbody{display:table-row-group!important;}' +
+      '#printArea tfoot{display:table-footer-group!important;}' +
       '#printArea tr{display:table-row!important;}' +
-      '#printArea th,#printArea td{display:table-cell!important;color:' + D + '!important;}' +
+      '#printArea th,#printArea td{display:table-cell!important;background:#fff!important;color:' + INK + '!important;}' +
       '#printArea img{display:inline-block!important;}' +
-      '#printArea .ack-head,#printArea .print-head,#printArea .ack-row,#printArea .print-flex,#printArea .print-signs,#printArea .print-head-row{display:flex!important;}' +
+      '#printArea .ack-head,#printArea .print-head,#printArea .ack-row,#printArea .print-flex,#printArea .print-signs,#printArea .print-head-row,#printArea .print-brand-header,#printArea .print-brand-footer,#printArea .print-case-bar,#printArea .print-client-heading,#printArea .print-report-bar,#printArea .print-total-row{display:flex!important;}' +
+      '#printArea .print-summary-grid{display:grid!important;}' +
       '.ack-page{page-break-after:always;}.ack-page:last-child{page-break-after:auto;}' +
       '}' +
       '#printArea{display:none;}' +
-      '.ack-sheet{border:1px solid #CBD5E1!important;border-top:4px solid ' + O + '!important;color:' + D + '!important;box-shadow:none!important;padding:16px!important;max-width:none!important;}' +
-      '.print-card-wrap{margin-bottom:10px;border-bottom:2px solid ' + O + ';padding-bottom:8px;}' +
-      '.print-logo-sm{width:36px;height:36px;border-radius:50%;border:2px solid ' + D + ';object-fit:cover;flex-shrink:0;}' +
-      '.print-head-row{display:flex;align-items:center;gap:10px;}' +
-      '.print-head-text{text-align:left;}' +
-      '.print-brand{font-family:Bebas Neue,sans-serif;font-size:20px!important;letter-spacing:1px;color:' + O + ';line-height:1.1;}' +
-      '.print-sub{font-family:DM Mono,monospace;font-size:9px;color:#6b4423;}' +
-      '.print-subtitle{font-family:Bebas Neue,sans-serif;font-size:16px;letter-spacing:2px;color:' + O + ';margin-top:6px;text-align:center;}' +
-      '.print-group{margin:12px 0;padding:8px 0;border-bottom:1px dashed #e0c4a8;}' +
-      '.print-group-title{font-family:DM Mono,monospace;font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:' + O + ';margin-bottom:6px;font-weight:700;}' +
-      '.print-big{font-family:Bebas Neue,sans-serif;font-size:26px;letter-spacing:1px;color:' + D + ';line-height:1.1;}' +
-      '.print-big-sub{font-size:14px;font-weight:700;color:' + D + ';margin-top:2px;}' +
-      '.print-meta{font-family:DM Mono,monospace;font-size:11px;color:#6b4423;margin-top:4px;}' +
+      '.ack-sheet{background:#fff!important;border:1px solid #9CA3AF!important;color:' + INK + '!important;box-shadow:none!important;padding:8mm!important;max-width:none!important;font-family:Arial,sans-serif!important;}' +
+      '.print-brand-header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding-bottom:8px;margin-bottom:12px;border-bottom:1.5px solid ' + INK + ';}' +
+      '.print-brand-logo{width:34px;height:34px;border-radius:4px;border:1px solid ' + RULE + ';object-fit:contain;filter:grayscale(100%);flex-shrink:0;}' +
+      '.print-group{margin:10px 0;padding:8px 0;border-bottom:1px solid ' + RULE + ';}' +
+      '.print-group-title{font-family:Arial,sans-serif;font-size:8pt;letter-spacing:.8px;text-transform:uppercase;color:' + MUTED + ';margin-bottom:4px;font-weight:700;}' +
+      '.print-big{font-family:Arial,sans-serif;font-size:15pt;font-weight:700;color:' + INK + ';line-height:1.15;}' +
+      '.print-big-sub{font-size:11pt;font-weight:700;color:' + INK + ';margin-top:2px;}' +
+      '.print-meta{font-family:Arial,sans-serif;font-size:8.5pt;color:' + MUTED + ';margin-top:4px;line-height:1.4;}' +
       '.print-pills{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0;}' +
-      '.print-pill{display:inline-block;padding:4px 10px;border:2px solid ' + D + ';font-family:DM Mono,monospace;font-size:11px;font-weight:700;background:#FFF4E6;color:' + D + ';}' +
-      '.print-pill.tm{background:#E6F7F1;border-color:' + G + ';color:' + G + ';}' +
-      '.print-pill.muted{opacity:.6;}' +
+      '.print-pill{display:inline-block;padding:2px 6px;border:1px solid #9CA3AF;font-family:Arial,sans-serif;font-size:8pt;font-weight:700;background:#fff!important;color:' + INK + '!important;}' +
+      '.print-pill.tm{background:#fff!important;border-color:' + INK + ';color:' + INK + '!important;}' +
+      '.print-pill.muted{opacity:.7;}' +
       '.ack-copy-bar{text-align:right;margin-bottom:8px;}' +
-      '.ack-copy{background:' + O + '!important;color:#fff!important;border:2px solid ' + D + ';padding:4px 10px;font-family:DM Mono,monospace;font-size:10px;}' +
-      '.ack-row{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px dashed #e0c4a8;font-size:13px;color:' + D + ';}' +
-      '.ack-row.total{font-weight:700;font-size:16px;border-bottom:none;margin-top:8px;border-top:2px solid ' + O + ';padding-top:8px;color:' + O + ';}' +
-      '.ack-banks{margin-top:12px;font-size:11px;border:2px solid ' + G + ';padding:10px;background:#E6F7F1;color:' + D + ';}' +
-      '.pay-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}' +
-      '.pay-acct{border:1px solid #c5e6d9;padding:6px 8px;background:#fff;}' +
-      '.pay-name{font-weight:700;font-size:11px;margin-bottom:4px;color:' + O + ';}' +
-      '.pay-line{display:flex;gap:6px;font-size:10px;line-height:1.4;}' +
-      '.pay-lbl{min-width:42px;color:#6b4423;font-family:DM Mono,monospace;}' +
-      '.pay-val{font-weight:600;word-break:break-all;}' +
-      '.print-signs{margin-top:28px;display:flex;justify-content:space-between;font-family:DM Mono,monospace;font-size:11px;color:' + D + ';}' +
-      '.print-thanks{margin-top:16px;text-align:center;font-family:DM Mono,monospace;font-size:9px;color:#6b4423;}' +
-      '.print-table{width:100%;border-collapse:collapse;font-size:11px;color:' + D + ';}' +
-      '.print-table th{background:' + D + '!important;color:#FAF6EE!important;padding:6px 8px;text-align:left;font-family:DM Mono,monospace;font-size:9px;text-transform:uppercase;border:1px solid ' + D + ';}' +
-      '.print-table td{padding:5px 8px;border-bottom:1px solid #e0c4a8;vertical-align:top;color:' + D + ';}' +
-      '.print-table .amt{text-align:right;font-family:DM Mono,monospace;font-weight:700;}' +
-      '.report-divider{border-top:3px solid ' + O + ';margin:18px 0 10px;padding-top:8px;}' +
+      '.ack-copy{background:#fff!important;color:' + INK + '!important;border:1px solid ' + INK + ';padding:2px 8px;font-family:Arial,sans-serif;font-size:8pt;font-weight:700;}' +
+      '.ack-row{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid #E5E7EB;font-size:9.5pt;color:' + INK + ';}' +
+      '.ack-row.total{font-weight:700;font-size:11.5pt;border-bottom:none;margin-top:6px;border-top:1.5px solid ' + INK + ';padding-top:8px;color:' + INK + ';}' +
+      '.print-signs{margin-top:24px;display:flex;justify-content:space-between;font-family:Arial,sans-serif;font-size:8.5pt;color:' + MUTED + ';}' +
+      '.print-table{width:100%;border-collapse:collapse;font-size:8.5pt;color:' + INK + ';font-variant-numeric:tabular-nums;}' +
+      '.print-table th{background:#fff!important;color:' + INK + '!important;padding:6px 5px;text-align:left;font-family:Arial,sans-serif;font-size:7.5pt;font-weight:700;text-transform:uppercase;border-top:1.5px solid ' + INK + ';border-bottom:1.5px solid ' + INK + ';border-left:0;border-right:0;}' +
+      '.print-table td{padding:5px;border-bottom:1px solid #E5E7EB;border-left:0;border-right:0;vertical-align:top;color:' + INK + ';background:#fff!important;}' +
+      '.print-table .amt{text-align:right;font-family:Arial,sans-serif;font-weight:700;white-space:nowrap;}' +
       '.cc-edit{font-size:10px!important;}';
     document.head.appendChild(s);
   })();
@@ -480,19 +485,26 @@
 
   if (typeof loadDashboard === 'function') {
     var loadDashboardWithChart = loadDashboard;
+    var inflightDashboard = null;
     loadDashboard = async function () {
-      await loadDashboardWithChart();
-      var recentBody = document.getElementById('recentTableBody') || document.querySelector('#recentTable tbody');
-      if (recentBody) {
-        while (recentBody.rows.length > 10) recentBody.deleteRow(10);
-      }
-      var today = new Date().toISOString().slice(0, 10);
-      var todayCount = (mem.entries || []).filter(function (entry) {
-        return !entry.voided_at && entry.entry_date === today;
-      }).length;
-      var todayStat = document.getElementById('statToday');
-      if (todayStat) todayStat.textContent = String(todayCount);
-      renderMonthlyChart();
+      if (inflightDashboard) return inflightDashboard;
+      inflightDashboard = (async function () {
+        await loadDashboardWithChart();
+        var recentBody = document.getElementById('recentTableBody') || document.querySelector('#recentTable tbody');
+        if (recentBody) {
+          while (recentBody.rows.length > 10) recentBody.deleteRow(10);
+        }
+        var today = new Date().toISOString().slice(0, 10);
+        var todayCount = (mem.entries || []).filter(function (entry) {
+          return !entry.voided_at && entry.entry_date === today;
+        }).length;
+        var todayStat = document.getElementById('statToday');
+        if (todayStat) todayStat.textContent = String(todayCount);
+        renderMonthlyChart();
+      })().finally(function () {
+        inflightDashboard = null;
+      });
+      return inflightDashboard;
     };
   }
 
@@ -798,12 +810,26 @@
     var area = document.getElementById('printArea');
     if (!area) return toast('PRINT AREA MISSING');
     area.innerHTML = '<div class="ack-sheet print-document">' + window.BRANDEX_PRINT_HEADER('CHARGE RECEIPT') +
-      '<div class="print-group"><div class="print-group-title">CLIENT</div><div class="print-big">' + escapeHTML(client.client_code || '—') + '</div><div class="print-big-sub">' + escapeHTML(client.client_name || '—') + '</div></div>' +
-      '<div class="print-group"><div class="print-group-title">CASE DETAILS</div><div class="ack-row"><span>TRADEMARK NUMBER / FOLDER</span><strong>' + escapeHTML(tm) + '</strong></div><div class="ack-row"><span>CLASS</span><strong>' + escapeHTML(entry.cases && entry.cases.class_no || '—') + '</strong></div><div class="ack-row"><span>APPLICATION</span><strong>' + escapeHTML(entry.cases && entry.cases.application_name || '—') + '</strong></div><div class="ack-row"><span>STAGE</span><strong>' + escapeHTML(entry.stage || 'GENERAL') + '</strong></div><div class="ack-row"><span>DATE</span><strong>' + escapeHTML(entry.entry_date || '') + '</strong></div></div>' +
-      '<div class="ack-row"><span>DETAILS</span><strong>' + escapeHTML(entry.details || '—') + '</strong></div><div class="ack-row total"><span>AMOUNT DUE</span><strong>PKR ' + fmt(entry.amount_due) + '</strong></div>' + window.BRANDEX_PRINT_FOOTER() + '</div>';
+      '<div class="print-group"><div class="print-group-title">CLIENT DETAILS</div><div class="print-big">' + escapeHTML(client.client_code || '—') + '</div><div class="print-big-sub">' + escapeHTML(client.client_name || '—') + '</div></div>' +
+      '<div class="print-group"><div class="print-group-title">CASE DETAILS</div><div class="ack-row"><span>Trademark Number / Folder</span><strong>' + escapeHTML(tm) + '</strong></div><div class="ack-row"><span>Class</span><strong>' + escapeHTML(entry.cases && entry.cases.class_no || '—') + '</strong></div><div class="ack-row"><span>Application</span><strong>' + escapeHTML(entry.cases && entry.cases.application_name || '—') + '</strong></div><div class="ack-row"><span>Stage</span><strong>' + escapeHTML(entry.stage || 'General') + '</strong></div><div class="ack-row"><span>Date</span><strong>' + escapeHTML(entry.entry_date || '') + '</strong></div></div>' +
+      '<div class="print-group" style="border-bottom:0;"><div class="print-group-title">CHARGE SUMMARY</div><div class="ack-row"><span>Details</span><strong>' + escapeHTML(entry.details || '—') + '</strong></div><div class="ack-row total"><span>Amount Due</span><strong>PKR ' + fmt(entry.amount_due) + '</strong></div></div>' +
+      '<div class="print-signs"><div>_________________________<br>Prepared by (Brandex)</div><div>_________________________<br>Client / Authorized Bearer</div></div>' +
+      window.BRANDEX_PRINT_FOOTER() + '</div>';
     area.style.display = 'block';
     document.title = 'CHARGE_' + String(entry.id).slice(0, 8) + '_A4';
-    setTimeout(function () { window.print(); area.style.display = 'none'; area.innerHTML = ''; document.title = 'BRANDEX LAW ASSOCIATE — CLIENT LEDGER'; }, 200);
+    var cleaned = false;
+    function cleanupPrintEntry() {
+      if (cleaned) return;
+      cleaned = true;
+      area.style.display = 'none';
+      area.innerHTML = '';
+      document.title = 'Brandex Law Associate – Trademark Client Ledger';
+    }
+    window.addEventListener('afterprint', cleanupPrintEntry, { once: true });
+    setTimeout(function () {
+      try { window.print(); } catch (err) { toast('Print dialog could not open'); }
+      setTimeout(cleanupPrintEntry, 400);
+    }, 150);
   }
 
   function openEntryEdit(entry) {
@@ -828,18 +854,26 @@
         var original = (mem.entries || []).find(function (row) { return row.id === id; });
         var amount = Number(document.getElementById('editEntryAmount').value);
         if (!original || !Number.isFinite(amount) || amount <= 0) return toast('ENTER A VALID AMOUNT');
-        var changes = {
-          entry_date: document.getElementById('editEntryDate').value,
-          details: document.getElementById('editEntryDetails').value.trim().toUpperCase()
-        };
-        changes[original.entry_type === 'charge' ? 'amount_due' : 'amount_received'] = amount;
-        var result = await sb.from('ledger_entries').update(changes).eq('id', id).is('voided_at', null);
-        if (result.error) return toast(result.error.message);
-        modal.classList.remove('open');
-        await loadEntries();
-        await loadDashboard();
-        if (currentClientId) await openClientLedger(currentClientId);
-        toast('ENTRY UPDATED');
+        var submitBtn = modal.querySelector('button[type="submit"]');
+        if (submitBtn) submitBtn.disabled = true;
+        try {
+          var changes = {
+            entry_date: document.getElementById('editEntryDate').value,
+            details: document.getElementById('editEntryDetails').value.trim().toUpperCase()
+          };
+          changes[original.entry_type === 'charge' ? 'amount_due' : 'amount_received'] = amount;
+          var result = await sb.from('ledger_entries').update(changes).eq('id', id).is('voided_at', null);
+          if (result.error) return toast(result.error.message);
+          modal.classList.remove('open');
+          await loadEntries();
+          await loadDashboard();
+          if (currentClientId) await openClientLedger(currentClientId);
+          toast('ENTRY UPDATED');
+        } catch (err) {
+          toast('ENTRY UPDATE FAILED: ' + (err && err.message ? err.message : 'NETWORK ERROR'));
+        } finally {
+          if (submitBtn) submitBtn.disabled = false;
+        }
       });
     }
     document.getElementById('editEntryId').value = entry.id;
@@ -972,58 +1006,66 @@
       var entries = [];
       var cases = [];
       if (!sb) return;
-      for (var entryOffset = 0; ; entryOffset += pageSize) {
-        var entryQuery = sb.from('ledger_entries')
-          .select('*, clients(client_code, client_name, email, phone, city, postal_address, series(code,name,prefix)), cases(id, tm_no, folder_no, application_name, class_no, drive_folder_id)')
-          .order('entry_date', { ascending: false })
-          .order('created_at', { ascending: false })
-          .range(entryOffset, entryOffset + pageSize - 1);
-        var entryResult = await entryQuery;
-        if (entryResult.error && /postal_address|class_no|drive_folder_id|evidence_path|column .* does not exist/i.test(entryResult.error.message || '')) {
-          entryResult = await sb.from('ledger_entries')
-            .select('*, clients(client_code, client_name, email, phone, city, series(code,name,prefix)), cases(id, tm_no, folder_no, application_name)')
-            .order('entry_date', { ascending: false }).order('created_at', { ascending: false })
+      try {
+        for (var entryOffset = 0; ; entryOffset += pageSize) {
+          var entryQuery = sb.from('ledger_entries')
+            .select('*, clients(client_code, client_name, email, phone, city, postal_address, series(code,name,prefix)), cases(id, tm_no, folder_no, application_name, class_no, drive_folder_id)')
+            .order('entry_date', { ascending: false })
+            .order('created_at', { ascending: false })
             .range(entryOffset, entryOffset + pageSize - 1);
+          var entryResult = await entryQuery;
+          if (entryResult.error && /postal_address|class_no|drive_folder_id|evidence_path|column .* does not exist/i.test(entryResult.error.message || '')) {
+            entryResult = await sb.from('ledger_entries')
+              .select('*, clients(client_code, client_name, email, phone, city, series(code,name,prefix)), cases(id, tm_no, folder_no, application_name)')
+              .order('entry_date', { ascending: false }).order('created_at', { ascending: false })
+              .range(entryOffset, entryOffset + pageSize - 1);
+          }
+          if (entryResult.error) {
+            toast('LEDGER ENTRIES COULD NOT BE LOADED: ' + entryResult.error.message);
+            return;
+          }
+          entries = entries.concat(entryResult.data || []);
+          if (!entryResult.data || entryResult.data.length < pageSize) break;
         }
-        if (entryResult.error) {
-          toast('LEDGER ENTRIES COULD NOT BE LOADED: ' + entryResult.error.message);
-          return;
+        for (var caseOffset = 0; ; caseOffset += pageSize) {
+          var result = await sb.from('cases')
+            .select('id, client_id, tm_no, folder_no, application_name, status, class_no, drive_folder_id')
+            .order('created_at', { ascending: false })
+            .range(caseOffset, caseOffset + pageSize - 1);
+          if (result.error && /class_no|drive_folder_id|column .* does not exist/i.test(result.error.message || '')) {
+            result = await sb.from('cases').select('id, client_id, tm_no, folder_no, application_name, status')
+              .order('created_at', { ascending: false }).range(caseOffset, caseOffset + pageSize - 1);
+          }
+          if (result.error) {
+            toast('CASES COULD NOT BE LOADED: ' + result.error.message);
+            return;
+          }
+          cases = cases.concat(result.data || []);
+          if (!result.data || result.data.length < pageSize) break;
         }
-        entries = entries.concat(entryResult.data || []);
-        if (!entryResult.data || entryResult.data.length < pageSize) break;
+        mem.entries = entries;
+        mem.cases = cases;
+        renderCaseList();
+      } catch (err) {
+        toast('COULD NOT LOAD LEDGER DATA: ' + (err && err.message ? err.message : 'NETWORK ERROR'));
       }
-      for (var caseOffset = 0; ; caseOffset += pageSize) {
-        var result = await sb.from('cases')
-          .select('id, client_id, tm_no, folder_no, application_name, status, class_no, drive_folder_id')
-          .order('created_at', { ascending: false })
-          .range(caseOffset, caseOffset + pageSize - 1);
-        if (result.error && /class_no|drive_folder_id|column .* does not exist/i.test(result.error.message || '')) {
-          result = await sb.from('cases').select('id, client_id, tm_no, folder_no, application_name, status')
-            .order('created_at', { ascending: false }).range(caseOffset, caseOffset + pageSize - 1);
-        }
-        if (result.error) {
-          toast('CASES COULD NOT BE LOADED: ' + result.error.message);
-          return;
-        }
-        cases = cases.concat(result.data || []);
-        if (!result.data || result.data.length < pageSize) break;
-      }
-      mem.entries = entries;
-      mem.cases = cases;
-      renderCaseList();
     };
   }
 
   async function signOutLedger() {
     if (!sb) return;
-    var result = await sb.auth.signOut();
-    if (result.error) {
-      var message = document.getElementById('authMessage');
-      if (message) message.textContent = result.error.message.toUpperCase();
-      return;
+    try {
+      var result = await sb.auth.signOut();
+      if (result.error) {
+        var message = document.getElementById('authMessage');
+        if (message) message.textContent = result.error.message.toUpperCase();
+        return;
+      }
+      document.getElementById('authGate').hidden = false;
+      document.getElementById('signOutButton').style.display = 'none';
+    } catch (err) {
+      toast('SIGN OUT FAILED: ' + (err && err.message ? err.message : 'NETWORK ERROR'));
     }
-    document.getElementById('authGate').hidden = false;
-    document.getElementById('signOutButton').style.display = 'none';
   }
   window.signOutLedger = signOutLedger;
   document.getElementById('authForm').addEventListener('submit', async function (event) {
@@ -1033,19 +1075,27 @@
       message.textContent = 'SUPABASE AUTH IS NOT CONFIGURED.';
       return;
     }
+    var submitBtn = event.target.querySelector('button[type="submit"]');
+    if (submitBtn) submitBtn.disabled = true;
     message.textContent = 'SIGNING IN…';
-    var result = await sb.auth.signInWithPassword({
-      email: document.getElementById('authEmail').value.trim(),
-      password: document.getElementById('authPassword').value
-    });
-    if (result.error) {
-      message.textContent = result.error.message.toUpperCase();
-      return;
+    try {
+      var result = await sb.auth.signInWithPassword({
+        email: document.getElementById('authEmail').value.trim(),
+        password: document.getElementById('authPassword').value
+      });
+      if (result.error) {
+        message.textContent = result.error.message.toUpperCase();
+        return;
+      }
+      message.textContent = '';
+      document.getElementById('authGate').hidden = true;
+      document.getElementById('signOutButton').style.display = '';
+      await loadDashboard();
+    } catch (err) {
+      message.textContent = (err && err.message ? err.message : 'SIGN IN FAILED').toUpperCase();
+    } finally {
+      if (submitBtn) submitBtn.disabled = false;
     }
-    message.textContent = '';
-    document.getElementById('authGate').hidden = true;
-    document.getElementById('signOutButton').style.display = '';
-    await loadDashboard();
   });
 
   if (sb && sb.auth) {
@@ -1069,6 +1119,8 @@
         document.getElementById('signOutButton').style.display = '';
         loadDashboard();
       }
+    }).catch(function (err) {
+      document.getElementById('authMessage').textContent = (err && err.message ? err.message : 'SESSION CHECK FAILED').toUpperCase();
     });
   } else {
     document.getElementById('authMessage').textContent = 'SUPABASE CONNECTION IS REQUIRED.';
@@ -1108,16 +1160,20 @@
     if (!ids.length) return toast('SELECT ONE OR MORE ENTRIES FIRST');
     if (!confirm('DELETE ' + ids.length + ' SELECTED ENTR' + (ids.length === 1 ? 'Y' : 'IES') + '? THEY WILL BE VOIDED, NOT PERMANENTLY ERASED.')) return;
     if (!sb) return toast('SUPABASE REQUIRED');
-    var result = await sb.from('ledger_entries')
-      .update({ voided_at: new Date().toISOString(), void_reason: 'BULK DELETED FROM LEDGER' })
-      .in('id', ids)
-      .is('voided_at', null);
-    if (result.error) return toast(result.error.message.toUpperCase());
-    selectedLedgerEntries.clear();
-    await loadEntries();
-    await loadDashboard();
-    if (currentClientId) await openClientLedger(currentClientId);
-    toast(ids.length + ' ENTR' + (ids.length === 1 ? 'Y VOIDED' : 'IES VOIDED'));
+    try {
+      var result = await sb.from('ledger_entries')
+        .update({ voided_at: new Date().toISOString(), void_reason: 'BULK DELETED FROM LEDGER' })
+        .in('id', ids)
+        .is('voided_at', null);
+      if (result.error) return toast(result.error.message.toUpperCase());
+      selectedLedgerEntries.clear();
+      await loadEntries();
+      await loadDashboard();
+      if (currentClientId) await openClientLedger(currentClientId);
+      toast(ids.length + ' ENTR' + (ids.length === 1 ? 'Y VOIDED' : 'IES VOIDED'));
+    } catch (err) {
+      toast('BULK VOID FAILED: ' + (err && err.message ? err.message : 'NETWORK ERROR'));
+    }
   };
 
   window.openSeriesModal = function () {
@@ -1140,13 +1196,21 @@
         var code = document.getElementById('seriesCode').value.trim().toUpperCase();
         var name = document.getElementById('seriesName').value.trim().toUpperCase();
         if (!code || !name) return toast('SERIES CODE AND NAME ARE REQUIRED');
-        var highest = (mem.series || []).reduce(function (max, row) { return Math.max(max, Number(row.sort_order || 0)); }, 0);
-        var insert = await sb.from('series').insert({ code: code, name: name, prefix: code + '-', sort_order: highest + 10 }).select().single();
-        if (insert.error) return toast(insert.error.message.toUpperCase());
-        await loadSeries();
-        document.getElementById('cSeries').value = insert.data.id;
-        modal.classList.remove('open');
-        toast('SERIES CREATED');
+        var submitBtn = modal.querySelector('button[type="submit"]');
+        if (submitBtn) submitBtn.disabled = true;
+        try {
+          var highest = (mem.series || []).reduce(function (max, row) { return Math.max(max, Number(row.sort_order || 0)); }, 0);
+          var insert = await sb.from('series').insert({ code: code, name: name, prefix: code + '-', sort_order: highest + 10 }).select().single();
+          if (insert.error) return toast(insert.error.message.toUpperCase());
+          await loadSeries();
+          document.getElementById('cSeries').value = insert.data.id;
+          modal.classList.remove('open');
+          toast('SERIES CREATED');
+        } catch (err) {
+          toast('SERIES CREATE FAILED: ' + (err && err.message ? err.message : 'NETWORK ERROR'));
+        } finally {
+          if (submitBtn) submitBtn.disabled = false;
+        }
       });
     }
     document.getElementById('seriesCode').value = '';

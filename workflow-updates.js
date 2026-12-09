@@ -216,20 +216,28 @@
     });
     document.body.appendChild(overlay);
   }
+  function isSafeHttpUrl(url) {
+    return typeof url === 'string' && /^https?:\/\//i.test(url.trim());
+  }
   function previewEvidence(url) {
+    if (!isSafeHttpUrl(url)) return toast('INVALID EVIDENCE PREVIEW LINK');
     ensureEvidencePreview();
     var overlay = document.getElementById('evidencePreview');
-    overlay.querySelector('img').src = url;
+    overlay.querySelector('img').src = url.trim();
     overlay.hidden = false;
   }
   async function signEvidence(rows) {
     var paths = Array.from(new Set((rows || []).map(function (row) { return row.evidence_path; }).filter(function (path) { return path && !signedEvidenceByPath[path]; })));
     if (!paths.length || !sb || !sb.storage) return;
-    var result = await sb.storage.from('ledger-evidence').createSignedUrls(paths, 3600);
-    if (result.error) { console.warn('Evidence preview links unavailable:', result.error.message); return; }
-    (result.data || []).forEach(function (item) {
-      if (item.path && item.signedUrl) signedEvidenceByPath[item.path] = item.signedUrl;
-    });
+    try {
+      var result = await sb.storage.from('ledger-evidence').createSignedUrls(paths, 3600);
+      if (result.error) { console.warn('Evidence preview links unavailable:', result.error.message); return; }
+      (result.data || []).forEach(function (item) {
+        if (item.path && isSafeHttpUrl(item.signedUrl)) signedEvidenceByPath[item.path] = item.signedUrl;
+      });
+    } catch (error) {
+      console.warn('Evidence preview links unavailable:', error);
+    }
   }
   function stageAndEntryRelationships(entry) {
     var rows = mem.entries || [];
@@ -409,37 +417,57 @@
 
   var oldSaveCharge = window.saveCharge;
   if (typeof oldSaveCharge === 'function') window.saveCharge = async function () {
+    var saveBtn = document.querySelector('#modalCharge .btn.prim');
+    if (saveBtn && saveBtn.disabled) return;
+    if (saveBtn) saveBtn.disabled = true;
     var evidenceField = document.getElementById('chEvidence');
     var file = evidenceField && evidenceField.files && evidenceField.files[0];
     var path = null;
-    if (file) {
-      if (!/^image\/(jpeg|png|webp)$/.test(file.type) || file.size > 5 * 1024 * 1024) return toast('CHOOSE A JPEG, PNG OR WEBP IMAGE UNDER 5 MB.');
-      if (!sb || !sb.storage) return toast('SUPABASE STORAGE IS NOT AVAILABLE.');
-      var ext = file.type === 'image/jpeg' ? 'jpg' : file.type.split('/')[1];
-      path = document.getElementById('chClient').value + '/' + crypto.randomUUID() + '.' + ext;
-      var upload = await sb.storage.from('ledger-evidence').upload(path, file, { contentType: file.type, upsert: false });
-      if (upload.error) return toast('IMAGE UPLOAD FAILED: ' + upload.error.message);
-      window._pendingEvidencePath = path;
-    }
     try {
+      if (file) {
+        if (!/^image\/(jpeg|png|webp)$/.test(file.type) || file.size > 5 * 1024 * 1024) return toast('CHOOSE A JPEG, PNG OR WEBP IMAGE UNDER 5 MB.');
+        if (!sb || !sb.storage) return toast('SUPABASE STORAGE IS NOT AVAILABLE.');
+        var ext = file.type === 'image/jpeg' ? 'jpg' : file.type.split('/')[1];
+        path = document.getElementById('chClient').value + '/' + crypto.randomUUID() + '.' + ext;
+        var upload = await sb.storage.from('ledger-evidence').upload(path, file, { contentType: file.type, upsert: false });
+        if (upload.error) return toast('IMAGE UPLOAD FAILED: ' + upload.error.message);
+        window._pendingEvidencePath = path;
+      }
       var result = await oldSaveCharge.apply(this, arguments);
       var saved = path && (mem.entries || []).some(function (row) { return row.evidence_path === path; });
       if (path && !saved) {
-        await sb.storage.from('ledger-evidence').remove([path]);
+        await sb.storage.from('ledger-evidence').remove([path]).catch(function () {});
         return result;
       }
       if (currentClientId) await openClientLedger(currentClientId);
       await loadDashboard();
       if (currentClientId) await openClientLedger(currentClientId);
       return result;
-    } finally { window._pendingEvidencePath = null; }
+    } catch (error) {
+      if (path) {
+        await sb.storage.from('ledger-evidence').remove([path]).catch(function () {});
+      }
+      toast('CHARGE SAVE FAILED: ' + (error && error.message ? error.message : 'Unexpected error'));
+    } finally {
+      window._pendingEvidencePath = null;
+      if (saveBtn) saveBtn.disabled = false;
+    }
   };
   var oldSaveReceiving = window.saveReceiving;
   if (typeof oldSaveReceiving === 'function') window.saveReceiving = async function () {
-    var result = await oldSaveReceiving.apply(this, arguments);
-    await loadDashboard();
-    if (currentClientId) await openClientLedger(currentClientId);
-    return result;
+    var saveBtn = document.querySelector('#modalReceiving .btn.prim');
+    if (saveBtn && saveBtn.disabled) return;
+    if (saveBtn) saveBtn.disabled = true;
+    try {
+      var result = await oldSaveReceiving.apply(this, arguments);
+      await loadDashboard();
+      if (currentClientId) await openClientLedger(currentClientId);
+      return result;
+    } catch (error) {
+      toast('RECEIVING SAVE FAILED: ' + (error && error.message ? error.message : 'Unexpected error'));
+    } finally {
+      if (saveBtn) saveBtn.disabled = false;
+    }
   };
 
   console.info('Brandex post-release workflow updates loaded.');

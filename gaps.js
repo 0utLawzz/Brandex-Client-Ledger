@@ -3,7 +3,7 @@ const STAGE_LABEL = { S1: 'Stage 1', S2: 'Stage 2', S3: 'Stage 3', S4: 'Stage 4'
 function stageLabel(s) { return STAGE_LABEL[s] || s || '—'; }
 function stageBadge(s) {
   if (!s) return '—';
-  return `<span class="stage-b ${String(s).toLowerCase()}">${stageLabel(s)}</span>`;
+  return `<span class="stage-b ${clientDisplayText(String(s).toLowerCase())}">${clientDisplayText(stageLabel(s))}</span>`;
 }
 const BRAND = {
   name: 'BRANDEX LAW ASSOCIATE',
@@ -73,7 +73,7 @@ async function autofillFromTM(prefix) {
     return;
   }
   const client = data.clients ? ((data.clients.client_code || '') + ' · ' + (data.clients.client_name || '')) : '—';
-  info.innerHTML = '<strong>MATCH</strong> · App: ' + (data.application_name || '—') + ' · Client: ' + client + (data.folder_no ? ' · Folder: ' + data.folder_no : '');
+  info.innerHTML = '<strong>MATCH</strong> · App: ' + clientDisplayText(data.application_name || '—') + ' · Client: ' + clientDisplayText(client) + (data.folder_no ? ' · Folder: ' + clientDisplayText(data.folder_no) : '');
   info.style.borderColor = 'var(--accent2)';
   if (prefix === 'ch') {
     if (data.application_name && document.getElementById('chAppName')) document.getElementById('chAppName').value = data.application_name;
@@ -89,38 +89,51 @@ async function autofillFromTM(prefix) {
 
 loadEntries = async function() {
   if (sb) {
-    const { data, error } = await sb.from('ledger_entries')
-      .select('*, clients(client_code, client_name, email, phone, city), cases(id, tm_no, folder_no, application_name)')
-      .order('entry_date', { ascending: false })
-      .order('created_at', { ascending: false });
-    if (error) console.warn(error);
-    if (data) mem.entries = data;
+    try {
+      const { data, error } = await sb.from('ledger_entries')
+        .select('*, clients(client_code, client_name, email, phone, city), cases(id, tm_no, folder_no, application_name)')
+        .order('entry_date', { ascending: false })
+        .order('created_at', { ascending: false });
+      if (error) { console.warn(error); toast('Could not load entries: ' + error.message); }
+      if (data) mem.entries = data;
+    } catch (err) {
+      toast('Could not load entries: ' + (err && err.message ? err.message : 'Network error'));
+    }
   }
 };
 
 loadClients = async function() {
   if (sb) {
-    const { data } = await sb.from('clients').select('*, series(code, name), client_stage_rates(*)').order('client_code');
-    if (data) {
-      mem.clients = data;
-      mem.rates = {};
-      data.forEach(c => {
-        mem.rates[c.id] = {};
-        (c.client_stage_rates || []).forEach(r => { mem.rates[c.id][r.stage] = r.amount; });
-      });
+    try {
+      const { data, error } = await sb.from('clients').select('*, series(code, name), client_stage_rates(*)').order('client_code');
+      if (error) { console.warn(error); toast('Could not load clients: ' + error.message); }
+      if (data) {
+        mem.clients = data;
+        mem.rates = {};
+        data.forEach(c => {
+          mem.rates[c.id] = {};
+          (c.client_stage_rates || []).forEach(r => { mem.rates[c.id][r.stage] = r.amount; });
+        });
+      }
+    } catch (err) {
+      toast('Could not load clients: ' + (err && err.message ? err.message : 'Network error'));
     }
   }
   const rc = document.getElementById('reportClient');
   if (rc) {
     const v = rc.value;
-    rc.innerHTML = '<option value="">All Clients</option>';
-    mem.clients.forEach(c => { rc.innerHTML += `<option value="${c.id}">${c.client_code} — ${c.client_name || ''}</option>`; });
+    rc.innerHTML = '<option value="">All Clients</option>' +
+      mem.clients.map(c => `<option value="${clientDisplayText(c.id)}">${clientDisplayText(c.client_code)} — ${clientDisplayText(c.client_name || '')}</option>`).join('');
     rc.value = v;
   }
 };
 
 loadDashboard = async function() {
-  await Promise.all([loadSeries(), loadClients(), loadEntries()]);
+  try {
+    await Promise.all([loadSeries(), loadClients(), loadEntries()]);
+  } catch (err) {
+    toast('Dashboard refresh failed: ' + (err && err.message ? err.message : 'Network error'));
+  }
   const clients = mem.clients.filter(c => c.is_active !== false).length;
   let due = 0, rec = 0;
   activeEntries(mem.entries).forEach(e => {
@@ -138,26 +151,25 @@ loadDashboard = async function() {
 
   const tbody = document.getElementById('recentTableBody') || document.querySelector('#recentTable tbody');
   if (!tbody) return;
-  tbody.innerHTML = '';
   const rows = mem.entries.slice(0, 15);
   if (!rows.length) {
     tbody.innerHTML = '<tr><td colspan="7" class="empty">No entries yet — add a client, then post a charge or receiving</td></tr>';
     return;
   }
-  rows.forEach(e => {
-    const code = e.clients?.client_code || '—';
-    const tm = e.cases?.tm_no || e.cases?.application_name || e.details || '—';
+  tbody.innerHTML = rows.map(e => {
+    const code = clientDisplayText(e.clients?.client_code || '—');
+    const tm = clientDisplayText(e.cases?.tm_no || e.cases?.application_name || e.details || '—');
     const voidMark = e.voided_at ? ' · VOID' : '';
-    tbody.innerHTML += `<tr class="${e.entry_type}-row" style="${e.voided_at ? 'opacity:.45' : ''}">
-      <td class="date-cell">${e.entry_date || ''}</td>
+    return `<tr class="${clientDisplayText(e.entry_type)}-row" style="${e.voided_at ? 'opacity:.45' : ''}">
+      <td class="date-cell">${clientDisplayText(e.entry_date || '')}</td>
       <td>${code}</td>
-      <td>${e.entry_type}${voidMark}</td>
+      <td>${clientDisplayText(e.entry_type)}${voidMark}</td>
       <td>${stageBadge(e.stage)}</td>
       <td>${tm}</td>
       <td class="amt-due">${e.amount_due ? fmt(e.amount_due) : ''}</td>
       <td class="amt-rec">${e.amount_received ? fmt(e.amount_received) : ''}</td>
     </tr>`;
-  });
+  }).join('');
 };
 
 renderClients = function() {
@@ -186,24 +198,25 @@ renderClients = function() {
     if (!bySeries[sc]) bySeries[sc] = { name: sn, items: [] };
     bySeries[sc].items.push(c);
   });
+  const chunks = [];
   Object.keys(bySeries).sort().forEach(sc => {
     const g = bySeries[sc];
-    grid.innerHTML += `<div class="series-heading"><div class="series-banner">${clientDisplayText(sc)}</div><div class="series-heading-copy"><strong>${clientDisplayText(g.name)}</strong><span>${g.items.length} ${g.items.length === 1 ? 'account' : 'accounts'} in this view</span></div><span class="series-heading-rule" aria-hidden="true"></span></div>`;
+    chunks.push(`<div class="series-heading"><div class="series-banner">${clientDisplayText(sc)}</div><div class="series-heading-copy"><strong>${clientDisplayText(g.name)}</strong><span>${g.items.length} ${g.items.length === 1 ? 'account' : 'accounts'} in this view</span></div><span class="series-heading-rule" aria-hidden="true"></span></div>`);
     g.items.forEach(c => {
       let due = 0, rec = 0;
-      activeEntries(mem.entries).filter(e => e.client_id === c.id).forEach(e => {
+      const clientEntries = activeEntries(mem.entries).filter(e => e.client_id === c.id);
+      clientEntries.forEach(e => {
         due += Number(e.amount_due || 0);
         rec += Number(e.amount_received || 0);
       });
       const bal = Number(c.header_balance || 0) + due - rec;
       const balCls = bal > 0 ? 'neg' : bal < 0 ? 'pos' : '';
-      const clientEntries = activeEntries(mem.entries).filter(e => e.client_id === c.id);
       const caseCount = new Set([
         ...clientEntries.map(e => e.case_id).filter(Boolean),
         ...(mem.cases || []).filter(item => item.client_id === c.id).map(item => item.id)
       ]).size;
       const balanceLabel = bal > 0 ? 'Outstanding' : bal < 0 ? 'Credit balance' : 'Settled balance';
-      grid.innerHTML += `
+      chunks.push(`
         <article class="client-card${c.is_active === false ? ' is-inactive' : ''}" onclick="openClientLedger('${clientDisplayText(c.id)}')" aria-label="${clientDisplayText(c.client_code)} client account">
           <div class="cc-top"><span class="cc-no">${clientDisplayText(c.client_code)}</span><span class="cc-series">${clientDisplayText(sc)} series</span>${c.is_active === false ? '<span class="cc-inactive">INACTIVE</span>' : ''}</div>
           <h2 class="cc-name">${clientDisplayText(c.client_name || 'Unnamed client')}</h2>
@@ -215,9 +228,10 @@ renderClients = function() {
           </dl>
           <div class="cc-balance ${balCls}"><span class="cc-balance-label">${balanceLabel}</span><div><span class="currency">PKR</span><strong class="cc-bal">${fmt(bal)}</strong></div></div>
           <div class="cc-footer"><button class="btn cc-open" type="button" onclick="event.stopPropagation();openClientLedger('${clientDisplayText(c.id)}')" aria-label="Open ledger for ${clientDisplayText(c.client_code)}">Open ledger <span aria-hidden="true">↗</span></button></div>
-        </article>`;
+        </article>`);
     });
   });
+  grid.innerHTML = chunks.join('');
 };
 
 openClientModal = function() {
@@ -286,8 +300,8 @@ function populateLedgerCaseFilter(rows) {
   });
   const keys = Object.keys(cases);
   if (bar) bar.style.display = keys.length ? 'flex' : 'none';
-  sel.innerHTML = '<option value="">All cases</option>';
-  keys.forEach(k => { sel.innerHTML += `<option value="${k}">${cases[k]}</option>`; });
+  sel.innerHTML = '<option value="">All cases</option>' +
+    keys.map(k => `<option value="${clientDisplayText(k)}">${clientDisplayText(cases[k])}</option>`).join('');
 }
 function filterLedgerByCase() {
   const id = document.getElementById('ledgerCaseFilter').value;
@@ -306,29 +320,31 @@ function renderStageOutstanding(rows) {
 renderClientEntries = function(rows) {
   const tbody = document.querySelector('#clientLedgerTable tbody');
   if (!tbody) return;
-  tbody.innerHTML = '';
   let list = [...rows].sort((a, b) => (b.entry_date||'').localeCompare(a.entry_date||'') || (b.created_at||'').localeCompare(a.created_at||''));
   if (currentViewMode) list = list.slice(0, 6);
-  list.forEach(e => {
-    const tm = e.cases?.tm_no || e.cases?.folder_no || e.cases?.application_name || '—';
+  if (!list.length) {
+    tbody.innerHTML = '<tr><td colspan="8" class="empty">No entries</td></tr>';
+    return;
+  }
+  tbody.innerHTML = list.map(e => {
+    const tm = clientDisplayText(e.cases?.tm_no || e.cases?.folder_no || e.cases?.application_name || '—');
     const voided = !!e.voided_at;
     let actions = '';
     if (!voided && e.id) {
-      if (e.entry_type === 'receiving') actions += `<button class="btn sm ok" onclick="event.stopPropagation();printAck('${e.id}')">Print Ack</button> `;
-      actions += `<button class="btn sm del" onclick="event.stopPropagation();voidEntry('${e.id}')">Void</button>`;
+      if (e.entry_type === 'receiving') actions += `<button class="btn sm ok" onclick="event.stopPropagation();printAck('${clientDisplayText(e.id)}')">Print Ack</button> `;
+      actions += `<button class="btn sm del" onclick="event.stopPropagation();voidEntry('${clientDisplayText(e.id)}')">Void</button>`;
     }
-    tbody.innerHTML += `<tr class="${e.entry_type}-row" style="${voided?'opacity:.45;text-decoration:line-through;':''}">
-      <td class="date-cell">${e.entry_date||''}</td>
-      <td>${voided ? e.entry_type+' · VOID' : e.entry_type}</td>
+    return `<tr class="${clientDisplayText(e.entry_type)}-row" style="${voided?'opacity:.45;text-decoration:line-through;':''}">
+      <td class="date-cell">${clientDisplayText(e.entry_date||'')}</td>
+      <td>${voided ? clientDisplayText(e.entry_type)+' · VOID' : clientDisplayText(e.entry_type)}</td>
       <td>${stageBadge(e.stage)}</td>
       <td class="folder-no"><strong>${tm}</strong></td>
-      <td>${e.details||''}</td>
+      <td>${clientDisplayText(e.details||'')}</td>
       <td class="amt-due">${e.amount_due ? fmt(e.amount_due) : ''}</td>
       <td class="amt-rec">${e.amount_received ? fmt(e.amount_received) : ''}</td>
       <td class="date-cell no-print">${actions}</td>
     </tr>`;
-  });
-  if (!list.length) tbody.innerHTML = '<tr><td colspan="8" class="empty">No entries</td></tr>';
+  }).join('');
 };
 
 async function voidEntry(id) {
@@ -364,33 +380,40 @@ saveCharge = async function() {
   const tm = document.getElementById('chTM').value.trim();
   const stage = document.getElementById('chStage').value;
   const amount = Number(document.getElementById('chAmount').value);
-  if (!clientId || !amount) return toast('Client and amount required');
+  if (!clientId || !Number.isFinite(amount) || amount <= 0) return toast('Client and a positive amount are required');
   if (stage !== 'S1' && !tm) return toast('TRADEMARK NUMBER REQUIRED FOR ' + stageLabel(stage));
   const tmNorm = normalizeTM(tm);
   const appName = document.getElementById('chAppName')?.value.trim() || null;
   let caseId = null;
   if (!sb) return toast('Supabase required');
-  if (tmNorm) {
-    let { data: existing } = await sb.from('cases').select('id, application_name').eq('tm_no_normalized', tmNorm).eq('client_id', clientId).maybeSingle();
-    if (existing) {
-      caseId = existing.id;
-      if (appName && !existing.application_name) await sb.from('cases').update({ application_name: appName }).eq('id', caseId);
+  try {
+    if (tmNorm) {
+      let { data: existing, error: qErr } = await sb.from('cases').select('id, application_name').eq('tm_no_normalized', tmNorm).eq('client_id', clientId).maybeSingle();
+      if (qErr) return toast('Case lookup failed: ' + qErr.message);
+      if (existing) {
+        caseId = existing.id;
+        if (appName && !existing.application_name) await sb.from('cases').update({ application_name: appName }).eq('id', caseId);
+      } else {
+        const { data: created, error } = await sb.from('cases').insert({ client_id: clientId, tm_no: tm, folder_no: document.getElementById('chFolder').value.trim()||null, application_name: appName }).select().single();
+        if (error) return toast(error.message);
+        caseId = created.id;
+      }
     } else {
-      const { data: created, error } = await sb.from('cases').insert({ client_id: clientId, tm_no: tm, folder_no: document.getElementById('chFolder').value.trim()||null, application_name: appName }).select().single();
+      const { data: created, error } = await sb.from('cases').insert({ client_id: clientId, tm_no: null, folder_no: document.getElementById('chFolder').value.trim()||null, application_name: appName }).select().single();
       if (error) return toast(error.message);
       caseId = created.id;
     }
-  } else {
-    const { data: created, error } = await sb.from('cases').insert({ client_id: clientId, tm_no: null, folder_no: document.getElementById('chFolder').value.trim()||null, application_name: appName }).select().single();
-    if (error) return toast(error.message);
-    caseId = created.id;
+    const chargeRow = { client_id: clientId, case_id: caseId, entry_date: document.getElementById('chDate').value||today(), entry_type: 'charge', stage, details: document.getElementById('chDetails').value.trim()||(stageLabel(stage)+' fee'), amount_due: amount };
+    if (window._pendingEvidencePath) chargeRow.evidence_path = window._pendingEvidencePath;
+    const { error: e2 } = await sb.from('ledger_entries').insert(chargeRow);
+    if (e2) return toast(e2.message);
+    toast('Charge posted');
+    closeModal('modalCharge');
+    await loadEntries(); loadDashboard();
+    if (currentClientId === clientId) openClientLedger(clientId);
+  } catch (err) {
+    toast('Could not save charge: ' + (err && err.message ? err.message : 'Network error'));
   }
-  const { error: e2 } = await sb.from('ledger_entries').insert({ client_id: clientId, case_id: caseId, entry_date: document.getElementById('chDate').value||today(), entry_type: 'charge', stage, details: document.getElementById('chDetails').value.trim()||(stageLabel(stage)+' fee'), amount_due: amount });
-  if (e2) return toast(e2.message);
-  toast('Charge posted');
-  closeModal('modalCharge');
-  await loadEntries(); loadDashboard();
-  if (currentClientId === clientId) openClientLedger(clientId);
 };
 
 const _openReceivingModalGaps = typeof openReceivingModal === 'function' ? openReceivingModal : function(){};
@@ -408,11 +431,10 @@ function populateLinkedCharges(clientId) {
   const sel = document.getElementById('rcLinkedCharge');
   if (!sel) return;
   const charges = activeEntries(mem.entries).filter(e => e.client_id === clientId && e.entry_type === 'charge');
-  sel.innerHTML = '<option value="">— None —</option>';
-  charges.forEach(e => {
+  sel.innerHTML = '<option value="">— None —</option>' + charges.map(e => {
     const tm = e.cases?.tm_no || e.cases?.application_name || '';
-    sel.innerHTML += '<option value="'+e.id+'" data-stage="'+(e.stage||'')+'">'+(e.entry_date||'')+' · '+stageLabel(e.stage)+' · Due '+fmt(e.amount_due)+' '+tm+'</option>';
-  });
+    return '<option value="'+clientDisplayText(e.id)+'" data-stage="'+clientDisplayText(e.stage||'')+'">'+clientDisplayText(e.entry_date||'')+' · '+clientDisplayText(stageLabel(e.stage))+' · Due '+fmt(e.amount_due)+' '+clientDisplayText(tm)+'</option>';
+  }).join('');
   sel.onchange = function() {
     const opt = sel.options[sel.selectedIndex];
     if (opt && opt.dataset.stage) document.getElementById('rcStage').value = opt.dataset.stage;
@@ -422,7 +444,7 @@ function populateLinkedCharges(clientId) {
 saveReceiving = async function() {
   const clientId = document.getElementById('rcClient').value;
   const amount = Number(document.getElementById('rcAmount').value);
-  if (!clientId || !amount) return toast('Client and amount required');
+  if (!clientId || !Number.isFinite(amount) || amount <= 0) return toast('Client and a positive amount are required');
   const tm = document.getElementById('rcTM').value.trim();
   const stage = document.getElementById('rcStage').value || null;
   const method = document.getElementById('rcMethod').value;
@@ -431,30 +453,36 @@ saveReceiving = async function() {
   const linked = document.getElementById('rcLinkedCharge')?.value || null;
   let caseId = null;
   if (!sb) return toast('Supabase required');
-  if (tm) {
-    const tmNorm = normalizeTM(tm);
-    let { data: existing } = await sb.from('cases').select('id').eq('tm_no_normalized', tmNorm).eq('client_id', clientId).maybeSingle();
-    if (existing) caseId = existing.id;
-    else {
-      const { data: created } = await sb.from('cases').insert({ client_id: clientId, tm_no: tm }).select().single();
-      if (created) caseId = created.id;
+  try {
+    if (tm) {
+      const tmNorm = normalizeTM(tm);
+      let { data: existing, error: qErr } = await sb.from('cases').select('id').eq('tm_no_normalized', tmNorm).eq('client_id', clientId).maybeSingle();
+      if (qErr) return toast('Case lookup failed: ' + qErr.message);
+      if (existing) caseId = existing.id;
+      else {
+        const { data: created, error: cErr } = await sb.from('cases').insert({ client_id: clientId, tm_no: tm }).select().single();
+        if (cErr) return toast('Could not create case: ' + cErr.message);
+        if (created) caseId = created.id;
+      }
     }
+    let details = document.getElementById('rcNotes').value.trim() || 'Payment received';
+    if (bankDate && method !== 'Cash') details += ' · Transfer date: ' + bankDate;
+    const row = { client_id: clientId, case_id: caseId, entry_date: document.getElementById('rcDate').value||today(), entry_type: 'receiving', stage, details, amount_received: amount, payment_method: method, receipt_no: receiptNo };
+    if (linked) row.linked_entry_id = linked;
+    let { data, error } = await sb.from('ledger_entries').insert(row).select().single();
+    if (error && linked) {
+      delete row.linked_entry_id;
+      const r2 = await sb.from('ledger_entries').insert(row).select().single();
+      data = r2.data; error = r2.error;
+    }
+    if (error) return toast(error.message);
+    toast('Payment saved · Print Ack from ledger when ready');
+    closeModal('modalReceiving');
+    await loadEntries(); loadDashboard();
+    if (currentClientId === clientId) openClientLedger(clientId);
+  } catch (err) {
+    toast('Could not save payment: ' + (err && err.message ? err.message : 'Network error'));
   }
-  let details = document.getElementById('rcNotes').value.trim() || 'Payment received';
-  if (bankDate && method !== 'Cash') details += ' · Transfer date: ' + bankDate;
-  const row = { client_id: clientId, case_id: caseId, entry_date: document.getElementById('rcDate').value||today(), entry_type: 'receiving', stage, details, amount_received: amount, payment_method: method, receipt_no: receiptNo };
-  if (linked) row.linked_entry_id = linked;
-  let { data, error } = await sb.from('ledger_entries').insert(row).select().single();
-  if (error && linked) {
-    delete row.linked_entry_id;
-    const r2 = await sb.from('ledger_entries').insert(row).select().single();
-    data = r2.data; error = r2.error;
-  }
-  if (error) return toast(error.message);
-  toast('Payment saved · Print Ack from ledger when ready');
-  closeModal('modalReceiving');
-  await loadEntries(); loadDashboard();
-  if (currentClientId === clientId) openClientLedger(clientId);
 };
 
 async function openEditCaseModal() {
@@ -464,12 +492,12 @@ async function openEditCaseModal() {
   rows.forEach(e => { if (e.cases?.id) cases[e.cases.id] = e.cases; });
   const sel = document.getElementById('ecCaseSelect');
   if (!sel) return toast('Edit case modal missing');
-  sel.innerHTML = '';
-  Object.keys(cases).forEach(id => {
+  const keys = Object.keys(cases);
+  if (!keys.length) return toast('No cases for this client');
+  sel.innerHTML = keys.map(id => {
     const c = cases[id];
-    sel.innerHTML += `<option value="${id}">${c.tm_no || c.application_name || c.folder_no || id.slice(0,8)}</option>`;
-  });
-  if (!Object.keys(cases).length) return toast('No cases for this client');
+    return `<option value="${clientDisplayText(id)}">${clientDisplayText(c.tm_no || c.application_name || c.folder_no || id.slice(0,8))}</option>`;
+  }).join('');
   onEditCaseSelect();
   openModal('modalEditCase');
 }
@@ -488,29 +516,33 @@ function onEditCaseSelect() {
 async function saveEditCase() {
   const id = document.getElementById('ecCaseId').value;
   if (!id || !sb) return;
-  const classValue = document.getElementById('ecClass').value;
-  const driveFolderId = document.getElementById('ecDriveFolderId').value.trim();
-  const payload = {
-    tm_no: document.getElementById('ecTM').value.trim() || null,
-    folder_no: document.getElementById('ecFolder').value.trim() || null,
-    application_name: document.getElementById('ecAppName').value.trim() || null
-  };
-  const schema = await sb.from('cases').select('class_no, drive_folder_id').eq('id', id).maybeSingle();
-  if (schema.error && /class_no|drive_folder_id|column .* does not exist/i.test(schema.error.message || '')) {
-    if (classValue) return toast('CLASS CANNOT BE SAVED YET: DATABASE MIGRATION 007 IS REQUIRED. OTHER CASE FIELDS WERE NOT CHANGED.');
-    if (driveFolderId) return toast('DRIVE FOLDER CANNOT BE SAVED YET: DATABASE MIGRATION 007 IS REQUIRED. OTHER CASE FIELDS WERE NOT CHANGED.');
-  } else if (schema.error) {
-    return toast('CASE COULD NOT BE CHECKED: ' + schema.error.message);
-  } else {
-    payload.class_no = classValue ? Number(classValue) : null;
-    payload.drive_folder_id = driveFolderId || null;
+  try {
+    const classValue = document.getElementById('ecClass').value;
+    const driveFolderId = document.getElementById('ecDriveFolderId').value.trim();
+    const payload = {
+      tm_no: document.getElementById('ecTM').value.trim() || null,
+      folder_no: document.getElementById('ecFolder').value.trim() || null,
+      application_name: document.getElementById('ecAppName').value.trim() || null
+    };
+    const schema = await sb.from('cases').select('class_no, drive_folder_id').eq('id', id).maybeSingle();
+    if (schema.error && /class_no|drive_folder_id|column .* does not exist/i.test(schema.error.message || '')) {
+      if (classValue) return toast('CLASS CANNOT BE SAVED YET: DATABASE MIGRATION 007 IS REQUIRED. OTHER CASE FIELDS WERE NOT CHANGED.');
+      if (driveFolderId) return toast('DRIVE FOLDER CANNOT BE SAVED YET: DATABASE MIGRATION 007 IS REQUIRED. OTHER CASE FIELDS WERE NOT CHANGED.');
+    } else if (schema.error) {
+      return toast('CASE COULD NOT BE CHECKED: ' + schema.error.message);
+    } else {
+      payload.class_no = classValue ? Number(classValue) : null;
+      payload.drive_folder_id = driveFolderId || null;
+    }
+    const { error } = await sb.from('cases').update(payload).eq('id', id);
+    if (error) return toast('CASE UPDATE FAILED: ' + error.message);
+    toast('Case updated');
+    closeModal('modalEditCase');
+    await loadEntries();
+    if (currentClientId) openClientLedger(currentClientId);
+  } catch (err) {
+    toast('Case update failed: ' + (err && err.message ? err.message : 'Network error'));
   }
-  const { error } = await sb.from('cases').update(payload).eq('id', id);
-  if (error) return toast('CASE UPDATE FAILED: ' + error.message);
-  toast('Case updated');
-  closeModal('modalEditCase');
-  await loadEntries();
-  if (currentClientId) openClientLedger(currentClientId);
 }
 
 console.log('Brandex gaps v5 core loaded (accounts + methods)');

@@ -16,6 +16,7 @@ window.BRANDEX_ASSETS = window.BRANDEX_ASSETS || {};
 
 (function () {
   function loadPhaseTwo() {
+    if (document.getElementById('authGate') && document.getElementById('clientCaseTableBody')) return;
     if (document.getElementById('brandex-phase2-script')) return;
     var stylesheet = document.createElement('link');
     stylesheet.rel = 'stylesheet';

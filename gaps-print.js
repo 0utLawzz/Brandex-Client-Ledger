@@ -1,21 +1,45 @@
-// --- Brandex prints v6: small top logo, aligned bank accounts ---
+// --- Brandex minimal monochrome prints: toner-friendly, clean A4 layout ---
 const STAGE_LABEL_P = { S1: 'Stage 1', S2: 'Stage 2', S3: 'Stage 3', S4: 'Stage 4' };
 function stageLabelP(s) { return (typeof stageLabel === 'function' ? stageLabel(s) : (STAGE_LABEL_P[s] || s || '—')); }
+function escPrint(v) {
+  if (typeof clientDisplayText === 'function') return clientDisplayText(v);
+  return String(v == null ? '' : v).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+}
+function printDateLabel() {
+  return new Date().toISOString().slice(0, 10);
+}
 function brandPrintHeader(title) {
-  return '<header class="print-brand-header"><div class="print-brand-ident"><img src="assets/brandex-logo-15.png" alt="Brandex logo" class="print-brand-logo"><div class="print-brand-copy"><strong>BRANDEX LAW ASSOCIATE</strong><span>IP LAW FIRM</span><small>INFO@BRANDEX.PK · +92 336 0015004 · BRANDEX.PK</small></div></div><div class="print-job-title">' + clientDisplayText(title || 'LEDGER DOCUMENT') + '</div></header>';
+  return '<header class="print-brand-header">' +
+    '<div class="print-brand-ident">' +
+      '<img src="assets/brandex-logo-15.png" alt="Brandex logo" class="print-brand-logo">' +
+      '<div class="print-brand-copy">' +
+        '<strong>BRANDEX LAW ASSOCIATE</strong>' +
+        '<span>IP Law Firm · Rawalpindi, Pakistan</span>' +
+        '<small>info@brandex.pk · +92 336 0015004 · brandex.pk</small>' +
+      '</div>' +
+    '</div>' +
+    '<div class="print-job-meta">' +
+      '<div class="print-job-title">' + escPrint(title || 'LEDGER DOCUMENT') + '</div>' +
+      '<div class="print-job-date">Printed: ' + escPrint(printDateLabel()) + '</div>' +
+    '</div>' +
+  '</header>';
 }
 function brandPrintFooter() {
-  return '<footer class="print-brand-footer"><span>BRANDEX.PK · INFO@BRANDEX.PK · +92 336 0015004</span><span>© 2026 BRANDEX. ALL RIGHTS RESERVED.</span><span>DESIGNED &amp; BUILT BY M. NADEEM · 2026</span></footer>';
+  return '<footer class="print-brand-footer">' +
+    '<span>brandex.pk · info@brandex.pk · +92 336 0015004</span>' +
+    '<span>© 2026 BRANDEX. All rights reserved.</span>' +
+  '</footer>';
 }
 window.BRANDEX_PRINT_HEADER = brandPrintHeader;
 window.BRANDEX_PRINT_FOOTER = brandPrintFooter;
+
 function stagePill(stage) {
   const label = stageLabelP(stage) || 'General';
-  return `<span class="print-pill">${label}</span>`;
+  return `<span class="print-pill">${escPrint(label)}</span>`;
 }
 function tmPill(tm) {
   if (!tm || tm === '—') return '<span class="print-pill muted">No TM</span>';
-  return `<span class="print-pill tm">TRADEMARK NUMBER ${tm}</span>`;
+  return `<span class="print-pill tm">Trademark No. ${escPrint(tm)}</span>`;
 }
 
 function buildAckHTML(entry, copyLabel) {
@@ -26,36 +50,62 @@ function buildAckHTML(entry, copyLabel) {
   return `
   <div class="ack-sheet ack-page print-document">
     ${brandPrintHeader('PAYMENT ACKNOWLEDGMENT')}
-    <div class="ack-copy-bar"><span class="ack-copy">${copyLabel}</span></div>
+    <div class="ack-copy-bar"><span class="ack-copy">${escPrint(copyLabel)}</span></div>
 
     <div class="print-group">
-      <div class="print-group-title">CLIENT</div>
-      <div class="print-big">${series ? series + ' · ' : ''}${client.client_code || '—'}</div>
-      <div class="print-big-sub">${client.client_name || '—'}</div>
-      <div class="print-meta">${client.phone || '—'} · ${client.email || '—'} · ${client.city || '—'}${client.postal_address ? ' · ' + client.postal_address : ''}</div>
+      <div class="print-group-title">CLIENT DETAILS</div>
+      <div class="print-big">${escPrint((series ? series + ' · ' : '') + (client.client_code || '—'))}</div>
+      <div class="print-big-sub">${escPrint(client.client_name || '—')}</div>
+      <div class="print-meta">${escPrint(client.phone || '—')} · ${escPrint(client.email || '—')} · ${escPrint(client.city || '—')}${client.postal_address ? ' · ' + escPrint(client.postal_address) : ''}</div>
     </div>
 
     <div class="print-group">
-      <div class="print-group-title">CASE / TRADEMARK NUMBER</div>
-      <div class="print-pills">${tmPill(tm)} ${stagePill(entry.stage)}</div>
-      <div class="print-meta"><strong>Class:</strong> ${entry.cases?.class_no || '—'} · <strong>Folder Number:</strong> ${entry.cases?.folder_no || '—'}</div>
-      <div class="print-meta"><strong>Application:</strong> ${app}</div>
+      <div class="print-group-title">CASE / TRADEMARK</div>
+      <div class="ack-row"><span>Trademark Number</span><span><strong>${escPrint(tm)}</strong></span></div>
+      <div class="ack-row"><span>Stage</span><span>${escPrint(stageLabelP(entry.stage) || 'General')}</span></div>
+      <div class="ack-row"><span>Class / Folder</span><span>Class ${escPrint(entry.cases?.class_no || '—')} · Folder ${escPrint(entry.cases?.folder_no || '—')}</span></div>
+      <div class="ack-row"><span>Application</span><span>${escPrint(app)}</span></div>
     </div>
 
-    <div class="print-group">
-      <div class="print-group-title">PAYMENT</div>
-      <div class="ack-row"><span>Receipt No</span><span><strong>${entry.receipt_no || '—'}</strong></span></div>
-      <div class="ack-row"><span>Entry Date</span><span>${entry.entry_date || ''}</span></div>
-      <div class="ack-row"><span>Details / Transfer Date</span><span>${entry.details || ''}</span></div>
+    <div class="print-group" style="border-bottom:0;">
+      <div class="print-group-title">PAYMENT SUMMARY</div>
+      <div class="ack-row"><span>Receipt No</span><span><strong>${escPrint(entry.receipt_no || '—')}</strong></span></div>
+      <div class="ack-row"><span>Entry Date</span><span>${escPrint(entry.entry_date || '—')}</span></div>
+      <div class="ack-row"><span>Particulars</span><span>${escPrint(entry.details || '—')}</span></div>
       <div class="ack-row total"><span>Amount Received</span><span>PKR ${fmt(entry.amount_received)}</span></div>
     </div>
 
     <div class="print-signs">
-      <div>_________________<br>Received by</div>
-      <div>_________________<br>Client / Bearer</div>
+      <div>_________________________<br>Received by (Brandex)</div>
+      <div>_________________________<br>Client / Authorized Bearer</div>
     </div>
     ${brandPrintFooter()}
   </div>`;
+}
+
+function triggerSafePrint(area, jobTitle) {
+  const prevTitle = document.title;
+  const restoredTitle = 'Brandex Law Associate – Trademark Client Ledger';
+  area.style.display = 'block';
+  document.title = jobTitle || 'Ledger_A4';
+  let cleaned = false;
+  const cleanup = () => {
+    if (cleaned) return;
+    cleaned = true;
+    area.style.display = 'none';
+    area.innerHTML = '';
+    document.title = prevTitle && !prevTitle.endsWith('_A4') ? prevTitle : restoredTitle;
+  };
+  window.addEventListener('afterprint', cleanup, { once: true });
+  setTimeout(function () {
+    try {
+      window.print();
+    } catch (err) {
+      toast('PRINT DIALOG FAILED: ' + (err && err.message ? err.message : 'Unable to print'));
+    } finally {
+      setTimeout(cleanup, 1200);
+    }
+  }, 150);
 }
 
 function printAck(entryId) {
@@ -64,14 +114,7 @@ function printAck(entryId) {
   const area = document.getElementById('printArea');
   if (!area) return toast('Print area missing');
   area.innerHTML = buildAckHTML(entry, 'OFFICE COPY') + buildAckHTML(entry, 'CLIENT COPY');
-  area.style.display = 'block';
-  document.title = 'Ack_' + (entry.receipt_no || String(entryId).slice(0, 8)) + '_A4';
-  setTimeout(function () {
-    window.print();
-    area.style.display = 'none';
-    area.innerHTML = '';
-    document.title = 'BRANDEX LAW ASSOCIATE — CLIENT LEDGER';
-  }, 200);
+  triggerSafePrint(area, 'Ack_' + (entry.receipt_no || String(entryId).slice(0, 8)) + '_A4');
 }
 
 function printLedgerA4() {
@@ -83,6 +126,11 @@ function printLedgerA4() {
   rows = (typeof activeEntries === 'function') ? activeEntries(rows) : rows.filter(e => !e.voided_at);
   const series = c.series?.code || (mem.series || []).find(s => s.id === c.series_id)?.code || '';
 
+  const totalDue = rows.reduce((s, e) => s + Number(e.amount_due || 0), 0);
+  const totalRec = rows.reduce((s, e) => s + Number(e.amount_received || 0), 0);
+  const opening = Number(c.header_balance || 0);
+  const netBalance = opening + totalDue - totalRec;
+
   const byTm = {};
   rows.forEach(e => {
     const key = e.cases?.tm_no || e.cases?.application_name || e.cases?.folder_no || 'General / No TM';
@@ -90,47 +138,62 @@ function printLedgerA4() {
     byTm[key].push(e);
   });
 
-  let body = `<div class="ack-sheet print-document">${brandPrintHeader('CLIENT LEDGER')}
-    <div class="print-group">
-      <div class="print-group-title">CLIENT</div>
-      <div class="print-big">${series ? series + ' · ' : ''}${c.client_code || '—'}</div>
-      <div class="print-big print-client-name">${c.client_name || '—'}</div>
-      <div class="print-meta">Phone: ${c.phone || '—'} · Email: ${c.email || '—'} · City: ${c.city || '—'}${c.postal_address ? ' · Mailing / Postal Address: ' + c.postal_address : ''}</div>
+  let body = `<div class="ack-sheet print-document">${brandPrintHeader('CLIENT LEDGER STATEMENT')}
+    <div class="print-summary-grid">
+      <div class="print-summary-client">
+        <div class="print-group-title">CLIENT ACCOUNT</div>
+        <div class="print-big">${escPrint((series ? series + ' · ' : '') + (c.client_code || '—'))}</div>
+        <div class="print-big-sub">${escPrint(c.client_name || '—')}</div>
+        <div class="print-meta">Phone: ${escPrint(c.phone || '—')} · Email: ${escPrint(c.email || '—')} · City: ${escPrint(c.city || '—')}${c.postal_address ? '<br>Address: ' + escPrint(c.postal_address) : ''}</div>
+      </div>
+      <div class="print-summary-totals">
+        <div class="print-total-row"><span>Opening Balance</span><strong>PKR ${fmt(opening)}</strong></div>
+        <div class="print-total-row"><span>Total Charged</span><strong>PKR ${fmt(totalDue)}</strong></div>
+        <div class="print-total-row"><span>Total Received</span><strong>PKR ${fmt(totalRec)}</strong></div>
+        <div class="print-total-row net"><span>Net Balance</span><strong>PKR ${fmt(netBalance)}</strong></div>
+      </div>
     </div>`;
 
   Object.keys(byTm).sort().forEach(tmKey => {
-    const list = byTm[tmKey];
-    const stageSet = [...new Set(list.map(e => e.stage).filter(Boolean))];
+    const list = byTm[tmKey].slice().sort((a, b) => String(a.entry_date || '').localeCompare(String(b.entry_date || '')));
+    const stageSet = [...new Set(list.map(e => stageLabelP(e.stage)).filter(Boolean))];
+    const caseDue = list.reduce((s, e) => s + Number(e.amount_due || 0), 0);
+    const caseRec = list.reduce((s, e) => s + Number(e.amount_received || 0), 0);
     body += `<div class="print-group">
-      <div class="print-group-title">CASE / PAYMENT</div>
-      <div class="print-pills">${tmPill(tmKey === 'General / No TM' ? null : tmKey)} ${stageSet.map(stagePill).join(' ')}</div>
+      <div class="print-case-bar">
+        <span><strong>${tmKey === 'General / No TM' ? 'General / Unassigned Entries' : 'Trademark No. ' + escPrint(tmKey)}</strong></span>
+        <span>${stageSet.length ? 'Stages: ' + escPrint(stageSet.join(', ')) : 'General'} · ${list.length} ${list.length === 1 ? 'entry' : 'entries'}</span>
+      </div>
       <table class="print-table">
         <thead><tr>
-          <th>Date</th><th>Type</th><th>Stage</th><th>Trademark Number / Folder</th><th>Class</th><th>Application</th><th>Details</th><th style="text-align:right;">Due</th><th style="text-align:right;">Received</th>
+          <th>Date</th><th>Type</th><th>Stage</th><th>TM / Folder</th><th>Class</th><th>Application</th><th>Details</th><th class="amt">Due (PKR)</th><th class="amt">Received (PKR)</th>
         </tr></thead><tbody>`;
     list.forEach(e => {
       body += `<tr>
-        <td>${e.entry_date || ''}</td>
-        <td><span class="entry-kind ${e.entry_type || ''}">${e.entry_type === 'receiving' ? 'RECEIVING' : 'CHARGE'}</span></td>
-        <td>${stagePill(e.stage)}</td>
-        <td>${e.cases?.tm_no || e.cases?.folder_no || '—'}</td>
-        <td>${e.cases?.class_no || '—'}</td>
-        <td>${e.cases?.application_name || '—'}</td>
-        <td>${e.details || ''}</td>
-        <td class="amt">${e.amount_due ? fmt(e.amount_due) : ''}</td>
-        <td class="amt">${e.amount_received ? fmt(e.amount_received) : ''}</td>
+        <td>${escPrint(e.entry_date || '')}</td>
+        <td><span class="entry-kind ${escPrint(e.entry_type || '')}">${e.entry_type === 'receiving' ? 'RECEIVING' : 'CHARGE'}</span></td>
+        <td>${escPrint(stageLabelP(e.stage))}</td>
+        <td>${escPrint(e.cases?.tm_no || e.cases?.folder_no || '—')}</td>
+        <td>${escPrint(e.cases?.class_no || '—')}</td>
+        <td>${escPrint(e.cases?.application_name || '—')}</td>
+        <td>${escPrint(e.details || '')}</td>
+        <td class="amt">${e.amount_due ? fmt(e.amount_due) : '—'}</td>
+        <td class="amt">${e.amount_received ? fmt(e.amount_received) : '—'}</td>
       </tr>`;
     });
-    body += '</tbody></table></div>';
+    body += `</tbody><tfoot><tr class="print-subtotal-row">
+        <td colspan="7" style="text-align:right;">Subtotal (${escPrint(tmKey)})</td>
+        <td class="amt">${fmt(caseDue)}</td>
+        <td class="amt">${fmt(caseRec)}</td>
+      </tr></tfoot></table></div>`;
   });
-  if (!rows.length) body += '<div class="print-meta" style="text-align:center;">No entries</div>';
+  if (!rows.length) body += '<div class="print-meta" style="text-align:center;padding:16px 0;">No active entries</div>';
   body += brandPrintFooter() + '</div>';
 
   const area = document.getElementById('printArea');
+  if (!area) return toast('Print area missing');
   area.innerHTML = body;
-  area.style.display = 'block';
-  document.title = (c.client_code || 'Ledger') + '_Ledger_A4';
-  setTimeout(() => { window.print(); area.style.display = 'none'; area.innerHTML = ''; document.title = 'BRANDEX LAW ASSOCIATE — CLIENT LEDGER'; }, 200);
+  triggerSafePrint(area, (c.client_code || 'Ledger') + '_Ledger_A4');
 }
 
 runReport = function() {
@@ -193,14 +256,16 @@ runReport = function() {
 function reportRowHTML(e) {
   const code = e.clients?.client_code || '—';
   const tm = e.cases?.tm_no || e.cases?.application_name || '—';
-  const badge = (typeof stageBadge === 'function') ? stageBadge(e.stage) : (e.stage || '—');
+  const badge = (typeof stageBadge === 'function') ? stageBadge(e.stage) : escPrint(e.stage || '—');
   const classNo = Number(e.cases?.class_no || 0);
   const classChip = classNo ? `<span class="entry-class-chip class-color-${(classNo - 1) % 6 + 1}">${classNo}</span>` : '—';
-  return `<tr class="${e.entry_type}-row" data-id="${e.id}">
-    <td><input type="checkbox" class="row-check" aria-label="Select ${clientDisplayText(code)} ${clientDisplayText(e.entry_date || '')} ${clientDisplayText(e.entry_type)}" value="${e.id}" onchange="toggleRow('${e.id}',this.checked)"></td>
-    <td class="date-cell">${e.entry_date || ''}</td>
+  const safeId = escPrint(e.id || '');
+  const safeType = escPrint(e.entry_type || '');
+  return `<tr class="${safeType}-row" data-id="${safeId}">
+    <td><input type="checkbox" class="row-check" aria-label="Select ${clientDisplayText(code)} ${clientDisplayText(e.entry_date || '')} ${clientDisplayText(e.entry_type)}" value="${safeId}" onchange="toggleRow(this.value,this.checked)"></td>
+    <td class="date-cell">${escPrint(e.entry_date || '')}</td>
     <td><strong>${clientDisplayText(code)}</strong></td>
-    <td>${e.entry_type}</td>
+    <td>${safeType}</td>
     <td>${badge}</td>
     <td><strong>${clientDisplayText(tm)}</strong></td>
     <td>${classChip}</td>
@@ -244,45 +309,77 @@ function printReportA4() {
 }
 
 function printEntriesA4(list, title) {
+  const safeList = (list || []).filter(e => !e.voided_at);
+  const grandDue = safeList.reduce((s, e) => s + Number(e.amount_due || 0), 0);
+  const grandRec = safeList.reduce((s, e) => s + Number(e.amount_received || 0), 0);
+  const grandNet = grandDue - grandRec;
+
   const byClient = {};
-  (list || []).forEach(e => {
-    const ck = (e.clients?.client_code || '—') + ' — ' + (e.clients?.client_name || '');
+  safeList.forEach(e => {
+    const ck = (e.clients?.client_code || '—') + ' — ' + (e.clients?.client_name || 'Unnamed');
     if (!byClient[ck]) byClient[ck] = {};
-    const tk = e.cases?.tm_no || e.cases?.application_name || 'General';
+    const tk = e.cases?.tm_no || e.cases?.application_name || e.cases?.folder_no || 'General';
     if (!byClient[ck][tk]) byClient[ck][tk] = [];
     byClient[ck][tk].push(e);
   });
 
-  let body = `<div class="ack-sheet print-document">${brandPrintHeader('LEDGER REPORT')}`;
+  let body = `<div class="ack-sheet print-document">${brandPrintHeader('LEDGER REPORT')}
+    <div class="print-report-bar">
+      <span>Entries: <strong>${safeList.length}</strong></span>
+      <span>Total Charged: <strong>PKR ${fmt(grandDue)}</strong></span>
+      <span>Total Received: <strong>PKR ${fmt(grandRec)}</strong></span>
+      <span>Net Balance: <strong>PKR ${fmt(grandNet)}</strong></span>
+    </div>`;
+
   Object.keys(byClient).sort().forEach(ck => {
-    body += `<div class="print-group"><div class="print-group-title">CLIENT</div><div class="print-big">${ck}</div>`;
+    const clientEntries = Object.values(byClient[ck]).flat();
+    const clientDue = clientEntries.reduce((s, e) => s + Number(e.amount_due || 0), 0);
+    const clientRec = clientEntries.reduce((s, e) => s + Number(e.amount_received || 0), 0);
+    body += `<div class="print-group">
+      <div class="print-client-heading">
+        <div><div class="print-group-title">CLIENT</div><div class="print-big-sub">${escPrint(ck)}</div></div>
+        <div class="print-meta">Charged: <strong>PKR ${fmt(clientDue)}</strong> · Received: <strong>PKR ${fmt(clientRec)}</strong> · Net: <strong>PKR ${fmt(clientDue - clientRec)}</strong></div>
+      </div>`;
     Object.keys(byClient[ck]).sort().forEach(tk => {
-      const rows = byClient[ck][tk];
-      const stages = [...new Set(rows.map(e => e.stage).filter(Boolean))];
-      body += `<div class="print-pills" style="margin:8px 0;">${tmPill(tk === 'General' ? null : tk)} ${stages.map(stagePill).join(' ')}</div>
+      const rows = byClient[ck][tk].slice().sort((a, b) => String(a.entry_date || '').localeCompare(String(b.entry_date || '')));
+      const stages = [...new Set(rows.map(e => stageLabelP(e.stage)).filter(Boolean))];
+      const tmDue = rows.reduce((s, e) => s + Number(e.amount_due || 0), 0);
+      const tmRec = rows.reduce((s, e) => s + Number(e.amount_received || 0), 0);
+      body += `<div class="print-case-bar">
+          <span><strong>${tk === 'General' ? 'General / No TM' : 'Trademark No. ' + escPrint(tk)}</strong></span>
+          <span>${stages.length ? escPrint(stages.join(', ')) : 'General'}</span>
+        </div>
         <table class="print-table report-print-table"><thead><tr>
-          <th>Date</th><th>Type</th><th>Stage</th><th>Trademark Number / Folder</th><th>Class</th><th>Application</th><th>Details</th><th style="text-align:right;">Due</th><th style="text-align:right;">Received</th>
+          <th>Date</th><th>Type</th><th>Stage</th><th>TM / Folder</th><th>Class</th><th>Application</th><th>Details</th><th class="amt">Due (PKR)</th><th class="amt">Received (PKR)</th>
         </tr></thead><tbody>`;
       rows.forEach(e => {
         body += `<tr>
-          <td>${e.entry_date || ''}</td><td><span class="entry-kind ${e.entry_type || ''}">${e.entry_type === 'receiving' ? 'RECEIVING' : 'CHARGE'}</span></td><td>${stagePill(e.stage)}</td>
-          <td>${e.cases?.tm_no || e.cases?.folder_no || '—'}</td><td>${e.cases?.class_no || '—'}</td><td>${e.cases?.application_name || '—'}</td><td>${e.details || ''}</td>
-          <td class="amt">${e.amount_due ? fmt(e.amount_due) : ''}</td>
-          <td class="amt">${e.amount_received ? fmt(e.amount_received) : ''}</td>
+          <td>${escPrint(e.entry_date || '')}</td>
+          <td><span class="entry-kind ${escPrint(e.entry_type || '')}">${e.entry_type === 'receiving' ? 'RECEIVING' : 'CHARGE'}</span></td>
+          <td>${escPrint(stageLabelP(e.stage))}</td>
+          <td>${escPrint(e.cases?.tm_no || e.cases?.folder_no || '—')}</td>
+          <td>${escPrint(e.cases?.class_no || '—')}</td>
+          <td>${escPrint(e.cases?.application_name || '—')}</td>
+          <td>${escPrint(e.details || '')}</td>
+          <td class="amt">${e.amount_due ? fmt(e.amount_due) : '—'}</td>
+          <td class="amt">${e.amount_received ? fmt(e.amount_received) : '—'}</td>
         </tr>`;
       });
-      body += '</tbody></table>';
+      body += `</tbody><tfoot><tr class="print-subtotal-row">
+        <td colspan="7" style="text-align:right;">Subtotal (${escPrint(tk)})</td>
+        <td class="amt">${fmt(tmDue)}</td>
+        <td class="amt">${fmt(tmRec)}</td>
+      </tr></tfoot></table>`;
     });
     body += '</div>';
   });
-  if (!(list || []).length) body += '<div class="print-meta" style="text-align:center;">No rows</div>';
+  if (!safeList.length) body += '<div class="print-meta" style="text-align:center;padding:16px 0;">No active rows to print</div>';
   body += brandPrintFooter() + '</div>';
 
   const area = document.getElementById('printArea');
+  if (!area) return toast('Print area missing');
   area.innerHTML = body;
-  area.style.display = 'block';
-  document.title = title || 'Ledger_A4';
-  setTimeout(() => { window.print(); area.style.display = 'none'; area.innerHTML = ''; document.title = 'BRANDEX LAW ASSOCIATE — CLIENT LEDGER'; }, 200);
+  triggerSafePrint(area, title || 'Ledger_A4');
 }
 
-console.log('Brandex gaps-print v6 loaded (small logo + aligned banks)');
+console.log('Brandex minimal monochrome print system loaded.');

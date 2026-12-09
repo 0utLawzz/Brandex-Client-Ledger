@@ -1,11 +1,25 @@
 // ============================================================
 // CONFIG — set your Supabase project keys
 // ============================================================
-const SUPABASE_URL = localStorage.getItem('bx_supabase_url') || 'https://hwtflyockewihescgqrw.supabase.co';
-const SUPABASE_ANON = localStorage.getItem('bx_supabase_anon') || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imh3dGZseW9ja2V3aWhlc2NncXJ3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY3NjgyNzcsImV4cCI6MjExMjM0NDI3N30.VxF2kOo9LEl6TOtOgahm3cFN4xXiTgnh0K63eZsJl84';
+const DEFAULT_SUPABASE_URL = 'https://hwtflyockewihescgqrw.supabase.co';
+const DEFAULT_SUPABASE_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imh3dGZseW9ja2V3aWhlc2NncXJ3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY3NjgyNzcsImV4cCI6MjExMjM0NDI3N30.VxF2kOo9LEl6TOtOgahm3cFN4xXiTgnh0K63eZsJl84';
+
+function safeSupabaseUrl(candidate) {
+  if (!candidate) return DEFAULT_SUPABASE_URL;
+  try {
+    const parsed = new URL(String(candidate));
+    if (parsed.protocol === 'https:' && parsed.hostname.endsWith('.supabase.co')) {
+      return parsed.origin;
+    }
+  } catch (_) { /* ignore invalid stored URL */ }
+  return DEFAULT_SUPABASE_URL;
+}
+
+const SUPABASE_URL = safeSupabaseUrl(localStorage.getItem('bx_supabase_url'));
+const SUPABASE_ANON = localStorage.getItem('bx_supabase_anon') || DEFAULT_SUPABASE_ANON;
 
 let sb = null;
-if (SUPABASE_URL && SUPABASE_ANON) {
+if (SUPABASE_URL && SUPABASE_ANON && typeof supabase !== 'undefined' && typeof supabase.createClient === 'function') {
   sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON);
 }
 
@@ -24,11 +38,18 @@ let currentClientId = null;
 let currentViewMode = false;
 let selectedRows = new Set();
 
+let _toastTimer = null;
 function toast(msg) {
   const t = document.getElementById('toast');
-  t.textContent = msg;
+  if (!t) return;
+  t.textContent = String(msg == null ? '' : msg);
   t.classList.add('show');
-  setTimeout(() => t.classList.remove('show'), 2800);
+  clearTimeout(_toastTimer);
+  _toastTimer = setTimeout(() => t.classList.remove('show'), 3200);
+}
+function escHtml(value) {
+  return String(value == null ? '' : value).replace(/[&<>"']/g, ch =>
+    ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 }
 function fmt(n) {
   if (n == null || isNaN(n)) return '0';
@@ -42,11 +63,20 @@ function normalizeTM(tm) {
 async function lookupCaseByTM(tm) {
   const tmNorm = normalizeTM(tm);
   if (!tmNorm || !sb) return null;
-  const { data } = await sb.from('cases')
-    .select('id, tm_no, application_name, folder_no, client_id, clients(client_code, client_name)')
-    .eq('tm_no_normalized', tmNorm)
-    .maybeSingle();
-  return data;
+  try {
+    const { data, error } = await sb.from('cases')
+      .select('id, tm_no, application_name, folder_no, client_id, clients(client_code, client_name)')
+      .eq('tm_no_normalized', tmNorm)
+      .maybeSingle();
+    if (error) {
+      console.warn('Case lookup failed:', error.message);
+      return null;
+    }
+    return data;
+  } catch (err) {
+    console.warn('Case lookup error:', err && err.message ? err.message : err);
+    return null;
+  }
 }
 function today() {
   return new Date().toISOString().slice(0, 10);
@@ -71,50 +101,61 @@ document.querySelectorAll('.ni').forEach(ni => {
 
 async function loadSeries() {
   if (sb) {
-    const { data, error } = await sb.from('series').select('*').order('sort_order');
-    if (error) return toast('Could not load series: ' + error.message);
-    if (data) mem.series = data;
+    try {
+      const { data, error } = await sb.from('series').select('*').order('sort_order');
+      if (error) return toast('Could not load series: ' + error.message);
+      if (data) mem.series = data;
+    } catch (err) {
+      return toast('Could not load series: ' + (err && err.message ? err.message : 'Network error'));
+    }
   }
   const sel = document.getElementById('seriesFilter');
   const cSeries = document.getElementById('cSeries');
-  if (sel) {
-    sel.innerHTML = '<option value="">All Series</option>';
-    mem.series.forEach(s => { sel.innerHTML += `<option value="${s.id}">${s.code} — ${s.name}</option>`; });
-  }
-  if (cSeries) {
-    cSeries.innerHTML = '';
-    mem.series.forEach(s => { cSeries.innerHTML += `<option value="${s.id}">${s.code} — ${s.name}</option>`; });
-  }
+  const opts = mem.series.map(s => `<option value="${escHtml(s.id)}">${escHtml(s.code)} — ${escHtml(s.name)}</option>`).join('');
+  if (sel) sel.innerHTML = '<option value="">All Series</option>' + opts;
+  if (cSeries) cSeries.innerHTML = opts;
 }
 
 async function loadClients() {
   if (sb) {
-    const { data, error } = await sb.from('clients').select('*, series(code,name,prefix), client_stage_rates(*)').order('client_code');
-    if (error) return toast('Could not load clients: ' + error.message);
-    if (data) {
-      mem.clients = data;
-      mem.rates = {};
-      data.forEach(c => {
-        mem.rates[c.id] = {};
-        (c.client_stage_rates || []).forEach(r => { mem.rates[c.id][r.stage] = r.amount; });
-      });
+    try {
+      const { data, error } = await sb.from('clients').select('*, series(code,name,prefix), client_stage_rates(*)').order('client_code');
+      if (error) return toast('Could not load clients: ' + error.message);
+      if (data) {
+        mem.clients = data;
+        mem.rates = {};
+        data.forEach(c => {
+          mem.rates[c.id] = {};
+          (c.client_stage_rates || []).forEach(r => { mem.rates[c.id][r.stage] = r.amount; });
+        });
+      }
+    } catch (err) {
+      return toast('Could not load clients: ' + (err && err.message ? err.message : 'Network error'));
     }
   }
 }
 
 async function loadEntries() {
   if (sb) {
-    const { data, error } = await sb.from('ledger_entries')
-      .select('*, clients(client_code, client_name), cases(tm_no, folder_no, application_name)')
-      .order('entry_date', { ascending: false })
-      .order('created_at', { ascending: false });
-    if (error) return toast('Could not load ledger entries: ' + error.message);
-    if (data) mem.entries = data;
+    try {
+      const { data, error } = await sb.from('ledger_entries')
+        .select('*, clients(client_code, client_name), cases(tm_no, folder_no, application_name)')
+        .order('entry_date', { ascending: false })
+        .order('created_at', { ascending: false });
+      if (error) return toast('Could not load ledger entries: ' + error.message);
+      if (data) mem.entries = data;
+    } catch (err) {
+      return toast('Could not load ledger entries: ' + (err && err.message ? err.message : 'Network error'));
+    }
   }
 }
 
 async function loadDashboard() {
-  await Promise.all([loadSeries(), loadClients(), loadEntries()]);
+  try {
+    await Promise.all([loadSeries(), loadClients(), loadEntries()]);
+  } catch (err) {
+    toast('Dashboard refresh failed: ' + (err && err.message ? err.message : 'Network error'));
+  }
   const clients = mem.clients.length;
   let due = 0, rec = 0;
   mem.entries.forEach(e => {
@@ -130,28 +171,32 @@ async function loadDashboard() {
   document.getElementById('navOutstanding').textContent = fmt(outstanding);
 
   const tbody = document.querySelector('#recentTable tbody');
-  tbody.innerHTML = '';
-  mem.entries.slice(0, 10).forEach(e => {
-    const code = e.clients?.client_code || '—';
-    const tm = e.cases?.tm_no || e.cases?.application_name || e.details || '—';
-    tbody.innerHTML += `<tr class="${e.entry_type}-row">
-      <td class="date-cell">${e.entry_date || ''}</td>
+  if (!tbody) return;
+  if (!mem.entries.length) {
+    tbody.innerHTML = '<tr><td colspan="7" class="empty">No entries yet — add a client, then post a charge or receiving</td></tr>';
+    return;
+  }
+  tbody.innerHTML = mem.entries.slice(0, 10).map(e => {
+    const code = escHtml(e.clients?.client_code || '—');
+    const tm = escHtml(e.cases?.tm_no || e.cases?.application_name || e.details || '—');
+    const stageClass = e.stage ? escHtml(e.stage.toLowerCase()) : '';
+    const stageHtml = e.stage ? `<span class="stage-b ${stageClass}">${escHtml(e.stage)}</span>` : '—';
+    return `<tr class="${escHtml(e.entry_type)}-row">
+      <td class="date-cell">${escHtml(e.entry_date || '')}</td>
       <td>${code}</td>
-      <td>${e.entry_type}</td>
-      <td>${e.stage ? `<span class="stage-b ${e.stage.toLowerCase()}">${e.stage}</span>` : '—'}</td>
+      <td>${escHtml(e.entry_type)}</td>
+      <td>${stageHtml}</td>
       <td>${tm}</td>
       <td class="amt-due">${e.amount_due ? fmt(e.amount_due) : ''}</td>
       <td class="amt-rec">${e.amount_received ? fmt(e.amount_received) : ''}</td>
     </tr>`;
-  });
-  if (!mem.entries.length) tbody.innerHTML = '<tr><td colspan="7" class="empty">No entries yet — add a client, then post a charge or receiving</td></tr>';
+  }).join('');
 }
 
 function renderClients() {
   const q = (document.getElementById('clientSearch').value || '').toLowerCase();
   const seriesId = document.getElementById('seriesFilter').value;
   const grid = document.getElementById('clientsGrid');
-  grid.innerHTML = '';
   let list = mem.clients;
   if (seriesId) list = list.filter(c => c.series_id === seriesId);
   if (q) list = list.filter(c =>
@@ -163,7 +208,7 @@ function renderClients() {
     grid.innerHTML = '<div class="empty">No clients yet. Click + New Client to start.</div>';
     return;
   }
-  list.forEach(c => {
+  grid.innerHTML = list.map(c => {
     const seriesCode = c.series?.code || mem.series.find(s => s.id === c.series_id)?.code || '—';
     let due = 0, rec = 0;
     mem.entries.filter(e => e.client_id === c.id).forEach(e => {
@@ -172,18 +217,18 @@ function renderClients() {
     });
     const bal = Number(c.header_balance || 0) + due - rec;
     const balCls = bal > 0 ? 'neg' : bal < 0 ? 'pos' : '';
-    grid.innerHTML += `
-      <div class="client-card" onclick="openClientLedger('${c.id}')">
+    return `
+      <div class="client-card" onclick="openClientLedger('${escHtml(c.id)}')">
         <div class="cc-top">
-          <div class="cc-no">${c.client_code}</div>
-          <div class="cc-series">${seriesCode}</div>
+          <div class="cc-no">${escHtml(c.client_code)}</div>
+          <div class="cc-series">${escHtml(seriesCode)}</div>
         </div>
-        <div class="cc-name">${c.client_name || '—'}</div>
+        <div class="cc-name">${escHtml(c.client_name || '—')}</div>
         <div class="cc-divider"></div>
-        <div class="cc-row"><span>City</span><span>${c.city || '—'}</span></div>
+        <div class="cc-row"><span>City</span><span>${escHtml(c.city || '—')}</span></div>
         <div class="cc-row"><span>Balance</span><span class="cc-bal ${balCls}">${fmt(bal)}</span></div>
       </div>`;
-  });
+  }).join('');
 }
 
 async function openClientLedger(clientId) {
@@ -291,7 +336,7 @@ function openChargeModal(preClientId) {
   const activeClients = mem.clients.filter(c => c.is_active !== false);
   if (preClientId && !activeClients.some(c => c.id === preClientId)) return toast('THIS CLIENT IS INACTIVE. RESTORE IT BEFORE POSTING A CHARGE.');
   if (!activeClients.length) return toast('CREATE OR RESTORE AN ACTIVE CLIENT FIRST.');
-  sel.innerHTML = activeClients.map(c => `<option value="${c.id}">${c.client_code} — ${c.client_name || ''}</option>`).join('');
+  sel.innerHTML = activeClients.map(c => `<option value="${escHtml(c.id)}">${escHtml(c.client_code)} — ${escHtml(c.client_name || '')}</option>`).join('');
   if (preClientId) sel.value = preClientId;
   document.getElementById('chTM').value = '';
   document.getElementById('chFolder').value = '';
@@ -383,9 +428,9 @@ function bindTMLookup(inputId, infoId) {
       el.parentElement.appendChild(info);
     }
     if (data) {
-      const name = data.application_name || '—';
-      const client = data.clients ? (data.clients.client_code + ' · ' + (data.clients.client_name || '')) : '—';
-      info.innerHTML = '<strong>MATCH</strong> · App: ' + name + ' · Client: ' + client + (data.folder_no ? ' · Folder: ' + data.folder_no : '');
+      const name = escHtml(data.application_name || '—');
+      const client = data.clients ? escHtml((data.clients.client_code || '') + ' · ' + (data.clients.client_name || '')) : '—';
+      info.innerHTML = '<strong>MATCH</strong> · App: ' + name + ' · Client: ' + client + (data.folder_no ? ' · Folder: ' + escHtml(data.folder_no) : '');
       info.style.borderColor = 'var(--accent2)';
     } else if (el.value.trim()) {
       info.textContent = 'No existing case for this Trademark Number — will create on save';
@@ -401,7 +446,7 @@ function openReceivingModal(preClientId) {
   const activeClients = mem.clients.filter(c => c.is_active !== false);
   if (preClientId && !activeClients.some(c => c.id === preClientId)) return toast('THIS CLIENT IS INACTIVE. RESTORE IT BEFORE POSTING A RECEIVING.');
   if (!activeClients.length) return toast('CREATE OR RESTORE AN ACTIVE CLIENT FIRST.');
-  sel.innerHTML = activeClients.map(c => `<option value="${c.id}">${c.client_code} — ${c.client_name || ''}</option>`).join('');
+  sel.innerHTML = activeClients.map(c => `<option value="${escHtml(c.id)}">${escHtml(c.client_code)} — ${escHtml(c.client_name || '')}</option>`).join('');
   if (preClientId) sel.value = preClientId;
   document.getElementById('rcTM').value = '';
   document.getElementById('rcStage').value = '';
@@ -471,9 +516,27 @@ function printReceipt(entry) {
       <div class="ack-row total"><span>Amount received</span><strong>PKR ${fmt(entry.amount_received)}</strong></div>
     </div><div class="print-signs"><div>_________________<br>Received by</div><div>_________________<br>Client / Bearer</div></div>${window.BRANDEX_PRINT_FOOTER()}
   </div>`;
+  const prevTitle = document.title;
   area.style.display = 'block';
   document.title = 'Receipt_' + (entry.receipt_no || String(entry.id).slice(0, 8)) + '_A4';
-  setTimeout(() => { window.print(); area.style.display = 'none'; area.innerHTML = ''; document.title = 'BRANDEX LAW ASSOCIATE — CLIENT LEDGER'; }, 200);
+  let cleaned = false;
+  const cleanup = () => {
+    if (cleaned) return;
+    cleaned = true;
+    area.style.display = 'none';
+    area.innerHTML = '';
+    document.title = prevTitle && !prevTitle.endsWith('_A4') ? prevTitle : 'Brandex Law Associate – Trademark Client Ledger';
+  };
+  window.addEventListener('afterprint', cleanup, { once: true });
+  setTimeout(() => {
+    try {
+      window.print();
+    } catch (err) {
+      toast('Print dialog failed: ' + (err && err.message ? err.message : 'Unable to print'));
+    } finally {
+      setTimeout(cleanup, 1200);
+    }
+  }, 150);
 }
 function printLedger() {
   if (currentClientId && typeof printLedgerA4 === 'function') return printLedgerA4();
@@ -496,22 +559,24 @@ function runReport() {
   const tbody = document.querySelector('#reportTable tbody');
   tbody.innerHTML = '';
   selectedRows.clear();
-  list.forEach(e => {
-    const code = e.clients?.client_code || '—';
-    const tm = e.cases?.tm_no || '—';
-    tbody.innerHTML += `<tr class="${e.entry_type}-row" data-id="${e.id}">
-      <td><input type="checkbox" class="row-check" value="${e.id}" onchange="toggleRow('${e.id}',this.checked)"></td>
-      <td class="date-cell">${e.entry_date || ''}</td>
+  const rowsHtml = list.map(e => {
+    const code = escHtml(e.clients?.client_code || '—');
+    const tm = escHtml(e.cases?.tm_no || '—');
+    const id = escHtml(e.id || '');
+    const type = escHtml(e.entry_type || '');
+    return `<tr class="${type}-row" data-id="${id}">
+      <td><input type="checkbox" class="row-check" value="${id}" onchange="toggleRow(this.value,this.checked)"></td>
+      <td class="date-cell">${escHtml(e.entry_date || '')}</td>
       <td>${code}</td>
-      <td>${e.entry_type}</td>
-      <td>${e.stage || '—'}</td>
+      <td>${type}</td>
+      <td>${escHtml(e.stage || '—')}</td>
       <td>${tm}</td>
-      <td>${e.details || ''}</td>
+      <td>${escHtml(e.details || '')}</td>
       <td class="amt-due">${e.amount_due ? fmt(e.amount_due) : ''}</td>
       <td class="amt-rec">${e.amount_received ? fmt(e.amount_received) : ''}</td>
     </tr>`;
-  });
-  if (!list.length) tbody.innerHTML = '<tr><td colspan="9" class="empty">No rows</td></tr>';
+  }).join('');
+  tbody.innerHTML = rowsHtml || '<tr><td colspan="9" class="empty">No rows</td></tr>';
 }
 function toggleRow(id, checked) { if (checked) selectedRows.add(id); else selectedRows.delete(id); }
 function toggleSelectAll(el) {
@@ -523,13 +588,21 @@ function exportCSV(selectedOnly) {
   if (!list.length) return toast('Nothing to export');
   const header = ['Date','Client Prefix','Client Code','Client Name','Type','Stage','Trademark Number','Folder Number','Class','Application Name','Details','Amount Due','Amount Received','Receipt No'].map(value => value.toUpperCase());
   const rows = list.map(e => [e.entry_date||'', e.clients?.series?.code||'', e.clients?.client_code||'', e.clients?.client_name||'', e.entry_type, e.stage||'', e.cases?.tm_no||'', e.cases?.folder_no||'', e.cases?.class_no||'', e.cases?.application_name||'', e.details||'', e.amount_due||'', e.amount_received||'', e.receipt_no||'']);
-  const csvCell = value => '"' + String(value == null ? '' : value).replace(/"/g, '""') + '"';
+  const csvCell = value => {
+    let str = String(value == null ? '' : value);
+    if (/^[=+@\t\r]/.test(str) || /^-[^0-9.]/.test(str)) {
+      str = "'" + str;
+    }
+    return '"' + str.replace(/"/g, '""') + '"';
+  };
   const csv = [header, ...rows].map(row => row.map(csvCell).join(',')).join('\r\n');
-  const blob = new Blob([csv], { type: 'text/csv' });
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
+  a.href = url;
   a.download = `brandex-ledger-${today()}.csv`;
   a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
   toast('CSV downloaded');
 }
 function exportImage() {
@@ -540,15 +613,30 @@ function exportImage() {
   return toast('RUN A REPORT FIRST');
 }
 
+window.addEventListener('error', event => {
+  console.error('Unhandled error:', event.error || event.message);
+  toast('An unexpected error occurred. Please refresh if the issue persists.');
+});
+window.addEventListener('unhandledrejection', event => {
+  console.error('Unhandled rejection:', event.reason);
+  const msg = event.reason && event.reason.message ? event.reason.message : 'Request failed';
+  toast('Operation failed: ' + msg);
+});
+window.addEventListener('offline', () => toast('You are offline. Changes cannot be saved until reconnected.'));
+window.addEventListener('online', () => toast('Connection restored'));
+
 (async function init() {
-  if (!SUPABASE_URL || !SUPABASE_ANON) {
-    console.warn('Supabase keys not set');
-    toast('Local mode — keys missing');
-  } else {
-    toast('Connected to Supabase');
+  try {
+    if (!SUPABASE_URL || !SUPABASE_ANON || !sb) {
+      console.warn('Supabase client not initialized');
+      toast('Local mode — connection unavailable');
+      return;
+    }
+    // When staff auth gate is active, brand-patch.js loads dashboard once session is verified.
+    if (!document.getElementById('authGate')) {
+      await loadDashboard();
+    }
+  } catch (err) {
+    toast('Startup error: ' + (err && err.message ? err.message : 'Unable to initialize'));
   }
-  await loadSeries();
-  await loadClients();
-  await loadEntries();
-  loadDashboard();
 })();

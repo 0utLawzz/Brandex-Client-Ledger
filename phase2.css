@@ -38,10 +38,9 @@ input:not([type]),input[type="text"],input[type="search"],input[type="email"],in
 .phase2-edit.open{display:grid}
 .phase2-edit form{background:var(--panel);border:3px solid var(--black);box-shadow:8px 8px 0 var(--black);padding:20px;width:min(100%,440px);display:grid;gap:9px}
 .phase2-edit input{padding:9px;border:2px solid var(--black);font:14px 'Space Grotesk',sans-serif}
-.phase2-print-sheet{max-width:180mm;margin:20px auto;padding:18px;border:3px solid var(--black);font:14px 'DM Mono',monospace;color:var(--black)}
-.phase2-print-sheet h1{font:32px 'Bebas Neue',sans-serif;border-bottom:3px solid currentColor;padding-bottom:8px}
-.phase2-print-sheet .amount{margin-top:20px;padding:12px;border:2px solid currentColor;font-size:18px}
-.phase2-print-sheet.receiving{color:#0A6B52;background:#E6F7F1}
-.phase2-print-sheet.charge{color:#8B3A00;background:#FFF4E6}
+.phase2-print-sheet{max-width:180mm;margin:20px auto;padding:18px;border:1px solid #9CA3AF;font:12px Arial,sans-serif;color:#111827;background:#fff}
+.phase2-print-sheet h1{font:24px Arial,sans-serif;font-weight:700;border-bottom:1.5px solid #111827;padding-bottom:8px}
+.phase2-print-sheet .amount{margin-top:20px;padding:12px;border:1.5px solid #111827;font-size:16px}
+.phase2-print-sheet.receiving,.phase2-print-sheet.charge{color:#111827;background:#fff}
 @media(max-width:768px){.phase2-stage-panel{grid-template-columns:1fr 1fr}.phase2-case-filters{flex-direction:column}.phase2-case-filters>*{width:100%}}
 @media print{.phase2-case-panel,.phase2-chart,.phase2-stage-panel,.phase2-menu{display:none!important}}
