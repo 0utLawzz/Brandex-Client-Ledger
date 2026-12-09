@@ -1,8 +1,8 @@
 // ============================================================
 // CONFIG — set your Supabase project keys
 // ============================================================
-const SUPABASE_URL = localStorage.getItem('bx_supabase_url') || 'https://addiipgeoqdgrjbgytta.supabase.co';
-const SUPABASE_ANON = localStorage.getItem('bx_supabase_anon') || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFkZGlpcGdlb3FkZ3JqYmd5dHRhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTEwNjQ2MTUsImV4cCI6MjEwNjY0MDYxNX0.gIYzWCQ_12K0I3G8VwfbebgdKVF9duawdPuXozL7rLM';
+const SUPABASE_URL = localStorage.getItem('bx_supabase_url') || 'https://hwtflyockewihescgqrw.supabase.co';
+const SUPABASE_ANON = localStorage.getItem('bx_supabase_anon') || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imh3dGZseW9ja2V3aWhlc2NncXJ3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY3NjgyNzcsImV4cCI6MjExMjM0NDI3N30.VxF2kOo9LEl6TOtOgahm3cFN4xXiTgnh0K63eZsJl84';
 
 let sb = null;
 if (SUPABASE_URL && SUPABASE_ANON) {
