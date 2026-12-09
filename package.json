@@ -1,0 +1,16 @@
+{
+  "name": "brandex-client-ledger",
+  "version": "0.3.0",
+  "private": true,
+  "description": "Brandex Law Associate — Client Ledger",
+  "main": "server.js",
+  "scripts": {
+    "dev": "node server.js",
+    "start": "node server.js",
+    "build": "node --check server.js",
+    "lint": "node --check server.js app.js gaps.js gaps-print.js assets.js brand-patch.js ui-interactions.js feedback.js google-drive-config.js workflow-updates.js phase2.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2"
+  }
+}
