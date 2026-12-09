@@ -7,11 +7,11 @@
 <link rel="icon" type="image/png" href="assets/brandex-favicon-20261003.png">
 <link rel="apple-touch-icon" href="assets/brandex-logo-12.png">
 <meta property="og:image" content="assets/brandex-social-preview-20261003.png">
-<meta name="theme-color" content="#293A50">
+<meta name="theme-color" content="#121418">
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Manrope:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
 <link rel="stylesheet" href="workflow-updates.css">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -45,6 +45,7 @@
 .report-divider { border-top:3px solid #C94A00; margin:18px 0 10px; padding-top:8px; }
 </style>
 <link rel="stylesheet" href="ui-enhancements.css">
+<link rel="stylesheet" href="variation2.css">
 </head>
 <body>
 
@@ -74,7 +75,15 @@
 
 <main class="main">
   <div class="page active" id="page-dashboard">
-    <header class="ph"><div class="ph-copy"><p class="page-kicker">BRANDEX / The daily overview</p><h1 class="ph-title">Dashboard</h1><p class="ph-sub">A clear view of payments, balances and recent activity.</p></div></header>
+    <header class="ph">
+      <div class="ph-copy"><p class="page-kicker">BRANDEX / The daily overview</p><h1 class="ph-title">Dashboard</h1><p class="ph-sub">A clear view of payments, balances and recent activity.</p></div>
+      <div class="tb no-print" style="margin-bottom:0;">
+        <button class="btn prim" onclick="openChargeModal()">+ Charge</button>
+        <button class="btn ok" onclick="openReceivingModal()">+ Payment</button>
+        <button class="btn" onclick="showPage('clients')">View Clients</button>
+        <button class="btn" onclick="loadDashboard()">Refresh</button>
+      </div>
+    </header>
     <div class="sg dashboard-kpis">
       <div class="sc b"><div class="sc-lbl">Clients</div><div class="sc-val" id="statClients">0</div><div class="sc-sub">Client accounts</div></div>
       <div class="sc g"><div class="sc-lbl">Total Received</div><div class="sc-val" id="statReceived">0</div><div class="sc-sub">PKR</div></div>
@@ -82,32 +91,34 @@
       <div class="sc t"><div class="sc-lbl">Entries</div><div class="sc-val" id="statEntries">0</div><div class="sc-sub">All time</div></div>
       <div class="sc b"><div class="sc-lbl">Today</div><div class="sc-val" id="statToday">0</div><div class="sc-sub">Entries posted today</div></div>
     </div>
-    <div class="dashboard-charts">
-      <section class="chart-card" aria-labelledby="monthlyChartTitle">
-        <h2 class="chart-title" id="monthlyChartTitle">MONTHLY CHARGES & RECEIVINGS</h2>
-        <div class="chart-legend" aria-hidden="true">
-          <span><i class="chart-swatch charge"></i>CHARGES</span>
-          <span><i class="chart-swatch receiving"></i>RECEIVINGS</span>
+    <div class="dashboard-split">
+      <div class="ledger-page">
+        <div class="ledger-header section-heading entry-heading"><div><h2>Recent activity</h2><p>The latest charges and receivings.</p></div><span class="table-note">Amounts in PKR</span></div>
+        <div style="overflow-x:auto;min-height:80px;">
+          <table class="lt" id="recentTable" style="width:100%;min-width:640px;">
+            <thead><tr><th>Date</th><th>Client</th><th>Type</th><th>Stage</th><th>Trademark Number / Details</th><th>Due</th><th>Received</th></tr></thead>
+            <tbody id="recentTableBody"><tr><td colspan="7" class="empty">Loading…</td></tr></tbody>
+          </table>
         </div>
-        <div id="monthlyChart" class="monthly-chart" role="img" aria-label="MONTHLY CHARGES AND RECEIVINGS FOR THE LAST SIX MONTHS">
-          <div class="chart-empty">CHART WILL APPEAR WHEN LEDGER DATA LOADS</div>
-        </div>
-      </section>
-    </div>
-    <div class="tb no-print">
-      <button class="btn prim" onclick="openChargeModal()">+ Charge</button>
-      <button class="btn ok" onclick="openReceivingModal()">+ Payment</button>
-      <button class="btn" onclick="showPage('clients')">View Clients</button>
-      <button class="btn" onclick="loadDashboard()">Refresh</button>
-    </div>
-    <div class="ledger-page" style="margin-top:12px;">
-      <div class="ledger-header section-heading entry-heading"><div><h2>Recent activity</h2><p>The latest charges and receivings.</p></div><span class="table-note">Amounts in PKR</span></div>
-      <div style="overflow-x:auto;min-height:80px;">
-        <table class="lt" id="recentTable" style="width:100%;min-width:640px;">
-          <thead><tr><th>Date</th><th>Client</th><th>Type</th><th>Stage</th><th>Trademark Number / Details</th><th>Due</th><th>Received</th></tr></thead>
-          <tbody id="recentTableBody"><tr><td colspan="7" class="empty">Loading…</td></tr></tbody>
-        </table>
       </div>
+      <aside class="dashboard-side">
+        <div class="dashboard-charts">
+          <section class="chart-card" aria-labelledby="monthlyChartTitle">
+            <h2 class="chart-title" id="monthlyChartTitle">MONTHLY CHARGES &amp; RECEIVINGS</h2>
+            <div class="chart-legend" aria-hidden="true">
+              <span><i class="chart-swatch charge"></i>CHARGES</span>
+              <span><i class="chart-swatch receiving"></i>RECEIVINGS</span>
+            </div>
+            <div id="monthlyChart" class="monthly-chart" role="img" aria-label="MONTHLY CHARGES AND RECEIVINGS FOR THE LAST SIX MONTHS">
+              <div class="chart-empty">CHART WILL APPEAR WHEN LEDGER DATA LOADS</div>
+            </div>
+          </section>
+        </div>
+        <div class="remittance-card">
+          <span class="meta-label">Statutory Remittance</span>
+          <p>Payments accepted via UBL (Brandex Pk), Meezan Bank Limited, EasyPaisa, JazzCash / Raast, Cheque, or Cash Voucher. All figures in PKR.</p>
+        </div>
+      </aside>
     </div>
   </div>
 
@@ -164,54 +175,81 @@
   </div>
 
   <div class="page" id="page-ledger">
-    <header class="ph ledger-hero">
-      <p class="page-kicker">BRANDEX / Client account</p>
-      <h1 class="ph-title" id="ledgerTitle">Client Ledger</h1>
-      <div class="ph-sub" id="ledgerSub">—</div>
-    </header>
-    <section class="ledger-page case-list-panel" aria-labelledby="caseListTitle">
-      <div class="ledger-header case-list-header">
-        <div class="section-heading"><h2 id="caseListTitle">Cases & folders</h2><p>Search, stage and status filter cases. From / to dates filter ledger entries.</p></div>
-        <div class="case-filters">
-          <div class="fgroup"><label class="flbl" for="caseSearch">Find a case</label><input class="fi" id="caseSearch" type="search" placeholder="TRADEMARK NUMBER, FOLDER OR APPLICATION"></div>
-          <div class="fgroup"><label class="flbl" for="caseStageFilter">Stage</label><select class="fsel" id="caseStageFilter" aria-label="Filter cases by stage">
-            <option value="">ALL STAGES</option><option value="S1">S1</option><option value="S2">S2</option><option value="S3">S3</option><option value="S4">S4</option>
-          </select></div>
-          <div class="fgroup"><label class="flbl" for="caseStatusFilter">Payment status</label><select class="fsel" id="caseStatusFilter" aria-label="Filter cases by payment status">
-            <option value="">ALL STATUS</option><option value="OUTSTANDING">OUTSTANDING</option><option value="CLEARED">CLEARED</option>
-          </select></div>
-          <div class="fgroup"><label class="flbl" for="ledgerDateFrom">Ledger from</label><input class="fi" id="ledgerDateFrom" type="date" aria-label="Filter ledger from date"></div>
-          <div class="fgroup"><label class="flbl" for="ledgerDateTo">Ledger to</label><input class="fi" id="ledgerDateTo" type="date" aria-label="Filter ledger to date"></div>
+    <div class="ledger-shell">
+      <aside class="col-sidebar no-print" aria-label="Client Directory">
+        <div class="section-meta-hdr">
+          <span class="meta-label">01 · Client Directory</span>
+          <span class="meta-label" id="ledgerDirectoryCount">—</span>
         </div>
-      </div>
-      <div class="case-list-scroll">
-        <table class="lt case-list-table"><thead><tr><th>CASE / TRADEMARK NUMBER</th><th>FOLDER</th><th>APPLICATION</th><th>STAGE STATUS</th><th>CLASS</th><th>OUTSTANDING</th><th></th></tr></thead><tbody id="clientCaseTableBody"></tbody></table>
-      </div>
-    </section>
-    <section class="stage-summary" aria-labelledby="stageSummaryTitle"><div class="section-heading"><h2 id="stageSummaryTitle">Stage balances</h2><p>Case charges less applied payments · all dates. Opening balance is shown in the account summary.</p></div><div id="stageOutstanding" class="stage-outstanding" aria-live="polite"></div></section>
-    <div class="tb lh-actions no-print" aria-label="Client ledger actions">
-      <button class="btn" onclick="showPage('clients')">← Back</button>
-      <select class="fsel" aria-label="Filter ledger by case" id="ledgerCaseFilter" onchange="filterLedgerByCase()" style="max-width:200px;"><option value="">All Cases / Trademark Number</option></select>
-      <button class="btn" onclick="printSelectedClientEntries()">Print Selected</button>
-      <button class="btn del" onclick="voidSelectedEntries()">Void Selected</button>
-      <button class="btn" onclick="openEditCaseModal()">Edit Trademark Number / App</button>
-      <button class="btn prim" onclick="openChargeModal(currentClientId)">+ Charge</button>
-      <button class="btn ok" onclick="openReceivingModal(currentClientId)">+ Receiving</button>
-      <button class="btn" id="refreshClientLedgerTop" type="button">Refresh</button>
-      <button class="btn" onclick="printLedgerA4()">Print Ledger A4</button>
-    </div>
-    <div class="ledger-page">
-      <div class="ledger-header section-heading entry-heading"><div><h2>Ledger entries</h2><p>Charges and receivings · select rows for printing or voiding.</p></div></div>
-      <div id="tmPaymentStatus" style="display:none;padding:12px 12px 0;"></div>
-      <div class="entry-filters no-print" role="group" aria-label="Filter ledger entries">
-        <div class="fgroup"><label class="flbl" for="ledgerEntrySearch">Find in entries</label><input class="fi" id="ledgerEntrySearch" type="search" placeholder="TRADEMARK NUMBER, APPLICATION, DETAILS OR RECEIPT"></div>
-        <div class="fgroup"><label class="flbl" for="ledgerEntryType">Type</label><select class="fsel" id="ledgerEntryType"><option value="">ALL TYPES</option><option value="charge">CHARGES</option><option value="receiving">RECEIVINGS</option></select></div>
-        <div class="fgroup"><label class="flbl" for="ledgerEntryStage">Stage</label><select class="fsel" id="ledgerEntryStage"><option value="">ALL STAGES</option><option value="S1">S1</option><option value="S2">S2</option><option value="S3">S3</option><option value="S4">S4</option><option value="general">GENERAL</option></select></div>
-        <div class="fgroup"><label class="flbl" for="ledgerEntryClass">Class</label><select class="fsel" id="ledgerEntryClass"><option value="">ALL CLASSES</option></select></div>
-        <button class="btn" id="clearLedgerEntryFilters" type="button">CLEAR FILTERS</button>
-      </div>
-      <div class="ledger-refresh-bar no-print"><button class="btn" id="refreshClientLedger" type="button">↻ REFRESH LEDGER</button><span id="ledgerRefreshStatus" role="status"></span></div>
-      <div style="overflow-x:auto;min-height:80px;"><table class="lt" id="clientLedgerTable" style="width:100%;min-width:1080px;"><thead><tr><th><input id="selectAllLedgerEntries" type="checkbox" aria-label="Select all ledger entries"></th><th>Date</th><th>Evidence</th><th>Type</th><th>Stage</th><th>Trademark Number / Folder</th><th>Class</th><th>Application Name</th><th>Details</th><th>Due</th><th>Received</th><th>Actions</th></tr></thead><tbody></tbody></table></div>
+        <div class="search-box">
+          <input type="search" class="fi" id="ledgerDirectorySearch" placeholder="Search code, name, city…" aria-label="Quick switch client">
+        </div>
+        <div class="client-list" id="ledgerDirectoryList"></div>
+      </aside>
+
+      <section class="col-workspace">
+        <header class="ph ledger-hero">
+          <div class="ledger-hero-top">
+            <p class="page-kicker" style="margin-bottom:0!important;">BRANDEX / Client account</p>
+            <h1 class="ph-title" id="ledgerTitle">Client Ledger</h1>
+          </div>
+          <div class="ph-sub" id="ledgerSub">—</div>
+        </header>
+        <div class="tb lh-actions no-print" aria-label="Client ledger actions">
+          <button class="btn" onclick="showPage('clients')">← Back</button>
+          <select class="fsel" aria-label="Filter ledger by case" id="ledgerCaseFilter" onchange="filterLedgerByCase()" style="max-width:200px;"><option value="">All Cases / Trademark Number</option></select>
+          <button class="btn" onclick="printSelectedClientEntries()">Print Selected</button>
+          <button class="btn del" onclick="voidSelectedEntries()">Void Selected</button>
+          <button class="btn" onclick="openEditCaseModal()">Edit Trademark Number / App</button>
+          <button class="btn prim" onclick="openChargeModal(currentClientId)">+ Charge</button>
+          <button class="btn ok" onclick="openReceivingModal(currentClientId)">+ Receiving</button>
+          <button class="btn" id="refreshClientLedgerTop" type="button">Refresh</button>
+          <button class="btn" onclick="printLedgerA4()">Print Ledger A4</button>
+        </div>
+        <div class="ledger-page">
+          <div class="ledger-header section-heading entry-heading"><div><h2>Ledger entries</h2><p>Charges and receivings · select rows for printing or voiding.</p></div><span class="table-note">Currency: PKR</span></div>
+          <div id="tmPaymentStatus" style="display:none;padding:12px 12px 0;"></div>
+          <div class="entry-filters no-print" role="group" aria-label="Filter ledger entries">
+            <div class="fgroup"><label class="flbl" for="ledgerEntrySearch">Find in entries</label><input class="fi" id="ledgerEntrySearch" type="search" placeholder="TRADEMARK NUMBER, APPLICATION, DETAILS OR RECEIPT"></div>
+            <div class="fgroup"><label class="flbl" for="ledgerEntryType">Type</label><select class="fsel" id="ledgerEntryType"><option value="">ALL TYPES</option><option value="charge">CHARGES</option><option value="receiving">RECEIVINGS</option></select></div>
+            <div class="fgroup"><label class="flbl" for="ledgerEntryStage">Stage</label><select class="fsel" id="ledgerEntryStage"><option value="">ALL STAGES</option><option value="S1">S1</option><option value="S2">S2</option><option value="S3">S3</option><option value="S4">S4</option><option value="general">GENERAL</option></select></div>
+            <div class="fgroup"><label class="flbl" for="ledgerEntryClass">Class</label><select class="fsel" id="ledgerEntryClass"><option value="">ALL CLASSES</option></select></div>
+            <button class="btn" id="clearLedgerEntryFilters" type="button">CLEAR FILTERS</button>
+          </div>
+          <div class="ledger-refresh-bar no-print"><button class="btn" id="refreshClientLedger" type="button">↻ REFRESH LEDGER</button><span id="ledgerRefreshStatus" role="status"></span></div>
+          <div style="overflow-x:auto;min-height:80px;"><table class="lt" id="clientLedgerTable" style="width:100%;min-width:1080px;"><thead><tr><th><input id="selectAllLedgerEntries" type="checkbox" aria-label="Select all ledger entries"></th><th>Date</th><th>Evidence</th><th>Type</th><th>Stage</th><th>Trademark Number / Folder</th><th>Class</th><th>Application Name</th><th>Details</th><th>Due</th><th>Received</th><th>Actions</th></tr></thead><tbody></tbody></table></div>
+        </div>
+      </section>
+
+      <aside class="col-details">
+        <section class="ledger-page case-list-panel" aria-labelledby="caseListTitle">
+          <div class="ledger-header case-list-header">
+            <div class="section-heading"><span class="meta-label">Matter Portfolio</span><h2 id="caseListTitle" class="detail-title" style="margin-top:4px;margin-bottom:4px;">Cases &amp; folders</h2><p>Filter cases or ledger date range.</p></div>
+            <div class="case-filters">
+              <div class="fgroup"><label class="flbl" for="caseSearch">Find a case</label><input class="fi" id="caseSearch" type="search" placeholder="TRADEMARK NUMBER, FOLDER OR APPLICATION"></div>
+              <div class="fgroup"><label class="flbl" for="caseStageFilter">Stage</label><select class="fsel" id="caseStageFilter" aria-label="Filter cases by stage">
+                <option value="">ALL STAGES</option><option value="S1">S1</option><option value="S2">S2</option><option value="S3">S3</option><option value="S4">S4</option>
+              </select></div>
+              <div class="fgroup"><label class="flbl" for="caseStatusFilter">Payment status</label><select class="fsel" id="caseStatusFilter" aria-label="Filter cases by payment status">
+                <option value="">ALL STATUS</option><option value="OUTSTANDING">OUTSTANDING</option><option value="CLEARED">CLEARED</option>
+              </select></div>
+              <div class="fgroup"><label class="flbl" for="ledgerDateFrom">Ledger from</label><input class="fi" id="ledgerDateFrom" type="date" aria-label="Filter ledger from date"></div>
+              <div class="fgroup"><label class="flbl" for="ledgerDateTo">Ledger to</label><input class="fi" id="ledgerDateTo" type="date" aria-label="Filter ledger to date"></div>
+            </div>
+          </div>
+          <div class="case-list-scroll">
+            <table class="lt case-list-table"><thead><tr><th>CASE / TRADEMARK NUMBER</th><th>FOLDER</th><th>APPLICATION</th><th>STAGE STATUS</th><th>CLASS</th><th>OUTSTANDING</th><th></th></tr></thead><tbody id="clientCaseTableBody"></tbody></table>
+          </div>
+        </section>
+        <section class="stage-summary" aria-labelledby="stageSummaryTitle">
+          <div class="section-heading"><span class="meta-label">Ledger Breakdown</span><h2 id="stageSummaryTitle" class="detail-title" style="margin-top:4px;margin-bottom:4px;">Stage balances</h2><p>Case charges less applied payments · all dates.</p></div>
+          <div id="stageOutstanding" class="stage-outstanding" aria-live="polite"></div>
+        </section>
+        <div class="remittance-card">
+          <span class="meta-label">Statutory Remittance</span>
+          <p>Payments via UBL, Meezan Corporate A/C, EasyPaisa, JazzCash / Raast or Cash Voucher. Opening balance is reflected in the account summary.</p>
+        </div>
+      </aside>
     </div>
   </div>
 </main>

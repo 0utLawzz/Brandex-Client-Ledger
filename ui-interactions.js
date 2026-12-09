@@ -106,4 +106,85 @@
   }).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'hidden'] });
   syncAuthPresentation();
   syncModals();
+
+  // Variation 2: 3-pane Client Directory Rail inside #page-ledger
+  const directoryList = document.getElementById('ledgerDirectoryList');
+  const directorySearch = document.getElementById('ledgerDirectorySearch');
+  const directoryCount = document.getElementById('ledgerDirectoryCount');
+  const ledgerPage = document.getElementById('page-ledger');
+  const ledgerTitle = document.getElementById('ledgerTitle');
+
+  function escapeDirectoryHtml(value) {
+    return String(value == null ? '' : value).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+  }
+
+  function renderLedgerDirectory() {
+    if (!directoryList || typeof mem === 'undefined') return;
+    const query = (directorySearch?.value || '').trim().toLowerCase();
+    const activeClients = (mem.clients || []).filter(c => c.is_active !== false);
+    const activeEntriesList = (mem.entries || []).filter(e => !e.voided_at);
+    const seriesList = mem.series || [];
+    const filtered = activeClients.filter(c => {
+      if (!query) return true;
+      const hay = [c.client_code, c.client_name, c.city, c.phone, c.email].join(' ').toLowerCase();
+      return hay.includes(query);
+    });
+
+    if (directoryCount) {
+      directoryCount.textContent = `${filtered.length} ${filtered.length === 1 ? 'Account' : 'Accounts'}`;
+    }
+    if (!filtered.length) {
+      directoryList.innerHTML = '<div style="padding:18px;font-family:var(--font-mono);font-size:11px;color:var(--muted);">No matching clients</div>';
+      return;
+    }
+
+    directoryList.innerHTML = filtered.map(c => {
+      let due = 0, rec = 0;
+      activeEntriesList.forEach(e => {
+        if (e.client_id === c.id) {
+          due += Number(e.amount_due || 0);
+          rec += Number(e.amount_received || 0);
+        }
+      });
+      const bal = Number(c.header_balance || 0) + due - rec;
+      const seriesObj = c.series || seriesList.find(s => s.id === c.series_id);
+      const seriesCode = seriesObj?.name || seriesObj?.code || '—';
+      const selected = typeof currentClientId !== 'undefined' && currentClientId === c.id;
+      const balText = bal > 0
+        ? `PKR ${typeof fmt === 'function' ? fmt(bal) : bal} DUE`
+        : bal < 0
+          ? `CR PKR ${typeof fmt === 'function' ? fmt(Math.abs(bal)) : Math.abs(bal)}`
+          : 'CLEARED (0)';
+      return `<button type="button" class="client-card-item${selected ? ' selected' : ''}" data-client-id="${escapeDirectoryHtml(c.id)}">
+        <div class="card-header-flex">
+          <span class="c-code">${escapeDirectoryHtml(c.client_code || '—')}</span>
+          <span class="c-series-tag">${escapeDirectoryHtml(seriesCode)}</span>
+        </div>
+        <div class="c-name">${escapeDirectoryHtml(c.client_name || 'Unnamed client')}</div>
+        <div class="c-meta-row">
+          <span>${escapeDirectoryHtml(c.city || '—')}</span>
+          <span class="c-bal-val${bal <= 0 ? ' paid' : ''}">${escapeDirectoryHtml(balText)}</span>
+        </div>
+      </button>`;
+    }).join('');
+  }
+
+  if (directorySearch) directorySearch.addEventListener('input', renderLedgerDirectory);
+  if (directoryList) {
+    directoryList.addEventListener('click', event => {
+      const btn = event.target.closest('.client-card-item[data-client-id]');
+      if (!btn) return;
+      const id = btn.getAttribute('data-client-id');
+      if (id && typeof openClientLedger === 'function') openClientLedger(id);
+    });
+  }
+  if (ledgerPage) {
+    new MutationObserver(() => {
+      if (ledgerPage.classList.contains('active')) renderLedgerDirectory();
+    }).observe(ledgerPage, { attributes: true, attributeFilter: ['class'] });
+  }
+  if (ledgerTitle) {
+    new MutationObserver(() => renderLedgerDirectory()).observe(ledgerTitle, { childList: true, characterData: true, subtree: true });
+  }
 })();
+
