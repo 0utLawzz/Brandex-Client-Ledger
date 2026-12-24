@@ -1,22 +1,27 @@
 // ============================================================
-// CONFIG — set your Supabase project keys
+// CONFIG — loaded from runtime-config.js (server env secrets)
+// or localStorage overrides (bx_supabase_url / bx_supabase_anon)
 // ============================================================
-const DEFAULT_SUPABASE_URL = 'https://hwtflyockewihescgqrw.supabase.co';
-const DEFAULT_SUPABASE_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imh3dGZseW9ja2V3aWhlc2NncXJ3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY3NjgyNzcsImV4cCI6MjExMjM0NDI3N30.VxF2kOo9LEl6TOtOgahm3cFN4xXiTgnh0K63eZsJl84';
-
 function safeSupabaseUrl(candidate) {
-  if (!candidate) return DEFAULT_SUPABASE_URL;
+  if (!candidate) return '';
   try {
-    const parsed = new URL(String(candidate));
+    const parsed = new URL(String(candidate).trim());
     if (parsed.protocol === 'https:' && parsed.hostname.endsWith('.supabase.co')) {
       return parsed.origin;
     }
   } catch (_) { /* ignore invalid stored URL */ }
-  return DEFAULT_SUPABASE_URL;
+  return '';
 }
 
-const SUPABASE_URL = safeSupabaseUrl(localStorage.getItem('bx_supabase_url'));
-const SUPABASE_ANON = localStorage.getItem('bx_supabase_anon') || DEFAULT_SUPABASE_ANON;
+const runtimeCfg = window.__BRANDEX_CONFIG__ || {};
+const runtimeUrl = safeSupabaseUrl(runtimeCfg.supabaseUrl);
+const runtimeAnon = runtimeCfg.supabaseAnon ? String(runtimeCfg.supabaseAnon).trim() : '';
+
+const storedUrl = safeSupabaseUrl(localStorage.getItem('bx_supabase_url'));
+const storedAnon = String(localStorage.getItem('bx_supabase_anon') || '').trim();
+
+const SUPABASE_URL = runtimeUrl || storedUrl;
+const SUPABASE_ANON = runtimeUrl ? runtimeAnon : (storedUrl ? storedAnon : '');
 
 let sb = null;
 if (SUPABASE_URL && SUPABASE_ANON && typeof supabase !== 'undefined' && typeof supabase.createClient === 'function') {

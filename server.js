@@ -50,6 +50,29 @@ app.use((req, res, next) => {
   next();
 });
 
+function safeSupabaseUrl(candidate) {
+  if (!candidate) return '';
+  try {
+    const parsed = new URL(String(candidate).trim());
+    if (parsed.protocol === 'https:' && parsed.hostname.endsWith('.supabase.co')) {
+      return parsed.origin;
+    }
+  } catch (_) { /* ignore invalid env URL */ }
+  return '';
+}
+
+app.get('/runtime-config.js', (req, res) => {
+  const supabaseUrl = safeSupabaseUrl(process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL || '');
+  const supabaseAnon = String(process.env.VITE_SUPABASE_ANON_KEY || process.env.SUPABASE_ANON_KEY || '').trim();
+  const payload = {
+    supabaseUrl,
+    supabaseAnon: supabaseUrl ? supabaseAnon : ''
+  };
+  res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
+  res.setHeader('Cache-Control', 'no-store');
+  res.send(`window.__BRANDEX_CONFIG__ = ${JSON.stringify(payload)};\n`);
+});
+
 app.use(express.static(ROOT, {
   dotfiles: 'ignore',
   etag: true,
