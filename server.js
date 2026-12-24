@@ -62,8 +62,8 @@ function safeSupabaseUrl(candidate) {
 }
 
 app.get('/runtime-config.js', (req, res) => {
-  const supabaseUrl = safeSupabaseUrl(process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL || '');
-  const supabaseAnon = String(process.env.VITE_SUPABASE_ANON_KEY || process.env.SUPABASE_ANON_KEY || '').trim();
+  const supabaseUrl = safeSupabaseUrl(process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || '');
+  const supabaseAnon = String(process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY || '').trim();
   const payload = {
     supabaseUrl,
     supabaseAnon: supabaseUrl ? supabaseAnon : ''
