@@ -612,9 +612,10 @@ function exportCSV(selectedOnly) {
   if (selectedOnly) {
     const ledgerChecked = onLedger && typeof window.getSelectedLedgerEntryIds === 'function'
       ? new Set(window.getSelectedLedgerEntryIds())
-      : selectedRows;
+      : (typeof getReportSelectedIds === 'function' ? getReportSelectedIds() : selectedRows);
     if (!ledgerChecked || !ledgerChecked.size) return toast('Select one or more rows to export');
-    list = list.filter(e => ledgerChecked.has(e.id));
+    const checkedIds = new Set(Array.from(ledgerChecked, String));
+    list = list.filter(e => e.id != null && checkedIds.has(String(e.id)));
   }
   if (!list.length) return toast('No active rows selected to export');
   // Strict client-safe allowlist (zero internal notes, proposals, or activity logs).

@@ -1132,7 +1132,9 @@
   }
 
   window.toggleLedgerEntrySelection = function (id, checked) {
-    if (checked) selectedLedgerEntries.add(id); else selectedLedgerEntries.delete(id);
+    if (id == null) return;
+    var key = String(id);
+    if (checked) selectedLedgerEntries.add(key); else selectedLedgerEntries.delete(key);
     var all = document.getElementById('selectAllLedgerEntries');
     if (all) all.checked = document.querySelectorAll('.ledger-entry-check:not(:disabled):not(:checked)').length === 0;
   };
@@ -1149,7 +1151,7 @@
   window.printSelectedClientEntries = function () {
     if (!selectedLedgerEntries.size) return toast('Select one or more entries to print');
     var pool = window._visibleLedgerRows || window._ledgerRows || [];
-    var selected = pool.filter(function (entry) { return selectedLedgerEntries.has(entry.id) && !entry.voided_at; });
+    var selected = pool.filter(function (entry) { return entry.id != null && selectedLedgerEntries.has(String(entry.id)) && !entry.voided_at; });
     if (!selected.length) return toast('No active selected entries in this view');
     printLedgerA4(selected, { scopeLabel: 'Selected rows (' + selected.length + ' active ' + (selected.length === 1 ? 'entry' : 'entries') + ')' });
   };
@@ -1247,7 +1249,7 @@
       var voided = !!entry.voided_at;
       var tm = entry.cases && (entry.cases.tm_no || entry.cases.folder_no) || '—';
       var app = entry.cases && entry.cases.application_name || '—';
-      var checked = !voided && selectedLedgerEntries.has(entry.id) ? ' checked' : '';
+      var checked = !voided && entry.id != null && selectedLedgerEntries.has(String(entry.id)) ? ' checked' : '';
       var actions = voided ? '<span class="case-status">VOIDED</span>' :
         '<button class="btn sm" data-action="edit" data-entry="' + escape(entry.id) + '">EDIT</button> ' +
         '<button class="btn sm del" data-action="void" data-entry="' + escape(entry.id) + '">VOID</button> ' +
@@ -1281,7 +1283,8 @@
   document.addEventListener('input', function (event) {
     var field = event.target;
     if (field && (field.id === 'authEmail' || field.id === 'authPassword' || field.hasAttribute('data-preserve-case'))) return;
-    if (!field || !/^(INPUT|TEXTAREA)$/.test(field.tagName) || /^(password|date|number)$/i.test(field.type || '')) return;
+    // Checkbox/radio values are record identifiers, not editable display text.
+    if (!field || !/^(INPUT|TEXTAREA)$/.test(field.tagName) || /^(password|date|number|checkbox|radio)$/i.test(field.type || '')) return;
     var start = field.selectionStart, end = field.selectionEnd;
     field.value = field.value.toUpperCase();
     if (typeof start === 'number' && typeof end === 'number') field.setSelectionRange(start, end);
