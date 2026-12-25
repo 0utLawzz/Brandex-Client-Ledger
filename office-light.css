@@ -1,53 +1,56 @@
 /* ==========================================================================
-   BRANDEX LAW ASSOCIATE — OFFICE LIGHT THEME (CMS-INSPIRED)
+   BRANDEX LAW ASSOCIATE — WORKFLOW V2 — DEFAULT LIGHT THEME
    Screen-only additive theme scoped to html[data-ledger-theme="office"].
-   Dark Obsidian (Variation 2) remains the default when unset.
+   Workflow V2 is the default; Dark Obsidian remains selectable.
    @media print rules are deliberately excluded so print templates stay intact.
    ========================================================================== */
 @media screen {
   html[data-ledger-theme="office"] {
-    --bg: #F5F7FA;
-    --bg-alt: #EAF0F5;
-    --panel: #FFFFFF;
-    --paper: #FFFFFF;
-    --paper-sub: #EAF0F5;
-    --ink: #293A50;
-    --text: #293A50;
-    --black: #293A50;
-    --navy-secondary: #344C68;
-    --muted: #53657A;
-    --border: #C7D2DF;
-    --border-strong: #9FB0C4;
-    --bar-bg: #293A50;
+    --bg: #F0E8D0;
+    --bg-alt-subtle: #F5EEDC;
+    --surface: #FFFFFF;
+    --bg-alt: #E8DFC7;
+    --panel: #FAF6EE;
+    --paper: #FAF6EE;
+    --paper-sub: #E8DFC7;
+    --ink: #0C0C0C;
+    --text: #0C0C0C;
+    --black: #0C0C0C;
+    --navy-secondary: #0A6B52;
+    --muted: #59554C;
+    --border: #0C0C0C;
+    --border-strong: #0C0C0C;
+    --bar-bg: #0C0C0C;
 
-    --accent: #C63D33;
-    --accent-hover: #A82F28;
-    --accent-soft: #FCECEB;
-    --danger: #C63D33;
+    --accent: #C94A00;
+    --accent-hover: #A83D00;
+    --accent-soft: #FBE8D8;
+    --danger: #B91C1C;
+    --danger-soft: #FEE2E2;
 
-    --teal: #0F766E;
-    --teal-hover: #115E59;
-    --teal-soft: #E7F2EF;
-    --accent2: #0F766E;
-    --accent4: #0F766E;
+    --teal: #0A6B52;
+    --teal-hover: #075540;
+    --teal-soft: #E5F3EE;
+    --accent2: #0D9970;
+    --accent4: #0A6B52;
 
-    --attention: #805D33;
-    --attention-soft: #F5EFE6;
-    --accent3: #805D33;
+    --attention: #725600;
+    --attention-soft: #FBF1C7;
+    --accent3: #D4A800;
 
-    --info: #255E8A;
-    --info-soft: #EBF2F8;
+    --info: #0369A1;
+    --info-soft: #E0F2FE;
 
-    --card: #FFFFFF;
-    --panel-radius: 12px;
-    --control-radius: 8px;
-    --ui-line: 1px solid #C7D2DF;
-    --ui-shadow: 0 2px 10px rgba(41, 58, 80, 0.08);
-    --ui-shadow-hover: 0 6px 18px rgba(41, 58, 80, 0.12);
+    --card: #FAF6EE;
+    --panel-radius: 6px;
+    --control-radius: 4px;
+    --ui-line: 2px solid #0C0C0C;
+    --ui-shadow: 5px 5px 0 #0C0C0C;
+    --ui-shadow-hover: 5px 5px 0 #0C0C0C;
 
-    --font-display: 'Inter', 'Manrope', -apple-system, BlinkMacSystemFont, sans-serif;
-    --font-body: 'Inter', 'Manrope', -apple-system, BlinkMacSystemFont, sans-serif;
-    --font-mono: 'Space Mono', 'DM Mono', monospace;
+    --font-display: 'Bebas Neue', -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-body: 'Space Grotesk', -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-mono: 'DM Mono', monospace;
   }
 
   html[data-ledger-theme="office"],
@@ -76,13 +79,13 @@
   }
 
   /* ------------------------------------------------------------------------
-     TOP BAR — Dark navy strip with thin coral bottom line, original logo
+     TOP BAR — Near-black Workflow strip with burnt-orange bottom line, original logo
      ------------------------------------------------------------------------ */
   html[data-ledger-theme="office"] .navbar {
-    background: #293A50 !important;
+    background: #0C0C0C !important;
     color: #FFFFFF !important;
-    border-bottom: 3px solid #C63D33 !important;
-    box-shadow: 0 2px 10px rgba(41, 58, 80, 0.14) !important;
+    border-bottom: 3px solid #C94A00 !important;
+    box-shadow: 3px 3px 0 #0C0C0C !important;
   }
 
   html[data-ledger-theme="office"] .nb-logo {
@@ -99,7 +102,7 @@
   }
 
   html[data-ledger-theme="office"] .nb-brand-sub {
-    color: #D9E2EC !important;
+    color: #FAF6EE !important;
     letter-spacing: 0.12em !important;
   }
 
@@ -111,7 +114,7 @@
 
   html[data-ledger-theme="office"] .ni {
     border-radius: 6px !important;
-    color: #D9E2EC !important;
+    color: #FAF6EE !important;
     font-family: var(--font-mono) !important;
     transition: background-color 160ms ease, color 160ms ease !important;
   }
@@ -122,13 +125,13 @@
   }
 
   html[data-ledger-theme="office"] .ni.active {
-    background: #C63D33 !important;
+    background: #C94A00 !important;
     color: #FFFFFF !important;
     font-weight: 700 !important;
   }
 
   html[data-ledger-theme="office"] .nb-stat {
-    color: #CBD5E1 !important;
+    color: #E8DFC7 !important;
   }
 
   html[data-ledger-theme="office"] .nb-stat strong {
@@ -136,7 +139,7 @@
   }
 
   html[data-ledger-theme="office"] .nb-stat:nth-child(2) strong {
-    color: #FCA5A5 !important;
+    color: #FAD7A0 !important;
   }
 
   html[data-ledger-theme="office"] .feedback-settings summary {
@@ -149,7 +152,7 @@
 
   html[data-ledger-theme="office"] .feedback-settings summary:hover,
   html[data-ledger-theme="office"] .feedback-settings[open] summary {
-    background: #344C68 !important;
+    background: #0A6B52 !important;
     border-color: rgba(255, 255, 255, 0.45) !important;
   }
 
@@ -160,8 +163,8 @@
   }
 
   html[data-ledger-theme="office"] .navbar #signOutButton:hover {
-    background: #C63D33 !important;
-    border-color: #C63D33 !important;
+    background: #C94A00 !important;
+    border-color: #C94A00 !important;
     color: #FFFFFF !important;
   }
 
@@ -170,7 +173,7 @@
     border: 1px solid var(--border) !important;
     border-radius: 10px !important;
     color: var(--ink) !important;
-    box-shadow: 0 10px 28px rgba(41, 58, 80, 0.16) !important;
+    box-shadow: 3px 3px 0 #0C0C0C !important;
   }
 
   html[data-ledger-theme="office"] .feedback-settings-panel input {
@@ -220,7 +223,7 @@
   }
 
   /* ------------------------------------------------------------------------
-     BUTTONS & FORM CONTROLS (8px radius, crisp borders, ~160ms transitions)
+     BUTTONS & FORM CONTROLS (4px radius, crisp borders, ~160ms transitions)
      ------------------------------------------------------------------------ */
   html[data-ledger-theme="office"] .btn {
     border-radius: var(--control-radius) !important;
@@ -229,7 +232,7 @@
     color: var(--ink) !important;
     font-family: var(--font-mono) !important;
     font-weight: 700 !important;
-    box-shadow: 0 1px 2px rgba(41, 58, 80, 0.06) !important;
+    box-shadow: 3px 3px 0 #0C0C0C !important;
     transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease, box-shadow 160ms ease, transform 150ms ease !important;
   }
 
@@ -237,7 +240,7 @@
     background: var(--bg-alt) !important;
     border-color: var(--navy-secondary) !important;
     color: var(--ink) !important;
-    box-shadow: 0 2px 6px rgba(41, 58, 80, 0.1) !important;
+    box-shadow: 3px 3px 0 #0C0C0C !important;
     transform: translateY(-1px) !important;
   }
 
@@ -277,12 +280,12 @@
 
   html[data-ledger-theme="office"] .btn.del {
     background: var(--accent-soft) !important;
-    border-color: rgba(198, 61, 51, 0.45) !important;
+    border-color: rgba(201, 74, 0, 0.45) !important;
     color: var(--accent) !important;
   }
 
   html[data-ledger-theme="office"] .btn.del:hover {
-    background: #F9D8D5 !important;
+    background: #FEE2E2 !important;
     border-color: var(--accent) !important;
     color: var(--accent-hover) !important;
   }
@@ -315,7 +318,7 @@
   html[data-ledger-theme="office"] body .fsel:focus,
   html[data-ledger-theme="office"] body textarea.fi:focus {
     border-color: var(--navy-secondary) !important;
-    box-shadow: 0 0 0 3px rgba(52, 76, 104, 0.16) !important;
+    box-shadow: 0 0 0 3px rgba(10, 107, 82, 0.16) !important;
     outline: none !important;
   }
 
@@ -335,7 +338,7 @@
   }
 
   /* ------------------------------------------------------------------------
-     SURFACES, CARDS & KPI BAND (12px corners, subtle 1px border & CMS shadow)
+     SURFACES, CARDS & KPI BAND (6px corners, outlined panels & hard-offset shadows)
      ------------------------------------------------------------------------ */
   html[data-ledger-theme="office"] .sc,
   html[data-ledger-theme="office"] .client-card,
@@ -432,7 +435,7 @@
   }
 
   /* ------------------------------------------------------------------------
-     TABLES — Crisp navy headers, alternating rows, right-aligned tabular money
+     TABLES — Crisp Workflow headers, alternating rows, right-aligned tabular money
      ------------------------------------------------------------------------ */
   html[data-ledger-theme="office"] .ledger-header {
     background: var(--bg-alt) !important;
@@ -441,9 +444,9 @@
 
   html[data-ledger-theme="office"] .main .lt th,
   html[data-ledger-theme="office"] #reportOutput table.report-screen-table th {
-    background: #293A50 !important;
+    background: #0C0C0C !important;
     color: #FFFFFF !important;
-    border-bottom: 2px solid #C63D33 !important;
+    border-bottom: 2px solid #C94A00 !important;
     font-family: var(--font-mono) !important;
     font-size: 10px !important;
     letter-spacing: 0.08em !important;
@@ -459,15 +462,15 @@
 
   html[data-ledger-theme="office"] .main .lt tbody tr:nth-child(even) td,
   html[data-ledger-theme="office"] #reportOutput table.report-screen-table tbody tr:nth-child(even) td {
-    background: #F5F7FA !important;
+    background: #F5EEDC !important;
   }
 
   html[data-ledger-theme="office"] .main .lt tbody tr.charge-row td {
-    background: rgba(198, 61, 51, 0.025) !important;
+    background: rgba(201, 74, 0, 0.025) !important;
   }
 
   html[data-ledger-theme="office"] .main .lt tbody tr.receiving-row td {
-    background: rgba(15, 118, 110, 0.025) !important;
+    background: rgba(10, 107, 82, 0.025) !important;
   }
 
   html[data-ledger-theme="office"] .main .lt tbody tr:hover td,
@@ -513,39 +516,39 @@
   html[data-ledger-theme="office"] .stage-b.s1 {
     background: var(--attention-soft) !important;
     color: var(--attention) !important;
-    border-color: rgba(128, 93, 51, 0.45) !important;
+    border-color: rgba(114, 86, 0, 0.45) !important;
   }
 
   html[data-ledger-theme="office"] .stage-b.s2 {
     background: var(--teal-soft) !important;
     color: var(--teal) !important;
-    border-color: rgba(15, 118, 110, 0.45) !important;
+    border-color: rgba(10, 107, 82, 0.45) !important;
   }
 
   html[data-ledger-theme="office"] .stage-b.s3 {
     background: var(--info-soft) !important;
     color: var(--info) !important;
-    border-color: rgba(37, 94, 138, 0.45) !important;
+    border-color: rgba(3, 105, 161, 0.45) !important;
   }
 
   html[data-ledger-theme="office"] .stage-b.s4 {
     background: var(--accent-soft) !important;
     color: var(--accent) !important;
-    border-color: rgba(198, 61, 51, 0.45) !important;
+    border-color: rgba(201, 74, 0, 0.45) !important;
   }
 
   html[data-ledger-theme="office"] .case-status.cleared,
   html[data-ledger-theme="office"] .entry-kind.receiving {
     background: var(--teal-soft) !important;
     color: var(--teal) !important;
-    border-color: rgba(15, 118, 110, 0.45) !important;
+    border-color: rgba(10, 107, 82, 0.45) !important;
   }
 
   html[data-ledger-theme="office"] .case-status.outstanding,
   html[data-ledger-theme="office"] .entry-kind.charge {
     background: var(--accent-soft) !important;
     color: var(--accent) !important;
-    border-color: rgba(198, 61, 51, 0.45) !important;
+    border-color: rgba(201, 74, 0, 0.45) !important;
   }
 
   html[data-ledger-theme="office"] .case-complete-label {
@@ -888,10 +891,10 @@
      REPORTS PAGE
      ------------------------------------------------------------------------ */
   html[data-ledger-theme="office"] .report-hero-mark {
-    background: #293A50 !important;
+    background: #0C0C0C !important;
     color: #FFFFFF !important;
-    border: 1px solid #293A50 !important;
-    border-left: 4px solid #C63D33 !important;
+    border: 1px solid #0C0C0C !important;
+    border-left: 4px solid #C94A00 !important;
     border-radius: var(--panel-radius) !important;
     box-shadow: var(--ui-shadow) !important;
   }
@@ -902,7 +905,7 @@
   }
 
   html[data-ledger-theme="office"] .report-builder {
-    border-top: 3px solid #293A50 !important;
+    border-top: 3px solid #0C0C0C !important;
   }
 
   html[data-ledger-theme="office"] .report-builder-head,
@@ -918,20 +921,20 @@
   }
 
   html[data-ledger-theme="office"] .report-overview {
-    background: #293A50 !important;
+    background: #0C0C0C !important;
     color: #FFFFFF !important;
-    border: 1px solid #293A50 !important;
-    border-left: 4px solid #C63D33 !important;
+    border: 1px solid #0C0C0C !important;
+    border-left: 4px solid #C94A00 !important;
     border-radius: var(--panel-radius) !important;
     box-shadow: var(--ui-shadow) !important;
   }
 
   html[data-ledger-theme="office"] .report-overview .report-eyebrow {
-    color: #FCA5A5 !important;
+    color: #FAD7A0 !important;
   }
 
   html[data-ledger-theme="office"] .report-overview .report-range {
-    color: #D9E2EC !important;
+    color: #FAF6EE !important;
   }
 
   html[data-ledger-theme="office"] .report-group-mark {
@@ -945,20 +948,20 @@
      MODALS, AUTH GATE, TOAST & EVIDENCE PREVIEW
      ------------------------------------------------------------------------ */
   html[data-ledger-theme="office"] .mo {
-    background: rgba(41, 58, 80, 0.45) !important;
+    background: rgba(12, 12, 12, 0.45) !important;
   }
 
   html[data-ledger-theme="office"] .mbox {
     border: 1px solid var(--border-strong) !important;
     border-radius: var(--panel-radius) !important;
-    box-shadow: 0 20px 50px rgba(41, 58, 80, 0.22) !important;
+    box-shadow: 3px 3px 0 #0C0C0C !important;
   }
 
   html[data-ledger-theme="office"] .mh {
-    background: #293A50 !important;
+    background: #0C0C0C !important;
     color: #FFFFFF !important;
-    border-bottom: 3px solid #C63D33 !important;
-    border-radius: 11px 11px 0 0 !important;
+    border-bottom: 3px solid #C94A00 !important;
+    border-radius: 4px 4px 0 0 !important;
   }
 
   html[data-ledger-theme="office"] .mh .mt {
@@ -968,7 +971,7 @@
   }
 
   html[data-ledger-theme="office"] .mc-btn {
-    color: #D9E2EC !important;
+    color: #FAF6EE !important;
   }
 
   html[data-ledger-theme="office"] .mc-btn:hover {
@@ -978,7 +981,7 @@
   html[data-ledger-theme="office"] .mf {
     background: var(--bg-alt) !important;
     border-top: 1px solid var(--border) !important;
-    border-radius: 0 0 11px 11px !important;
+    border-radius: 0 0 4px 4px !important;
   }
 
   html[data-ledger-theme="office"] .tm-match-cell {
@@ -1001,9 +1004,9 @@
   html[data-ledger-theme="office"] .auth-card {
     background: #FFFFFF !important;
     border: 1px solid var(--border) !important;
-    border-top: 3px solid #C63D33 !important;
+    border-top: 3px solid #C94A00 !important;
     border-radius: var(--panel-radius) !important;
-    box-shadow: 0 16px 40px rgba(41, 58, 80, 0.14) !important;
+    box-shadow: 3px 3px 0 #0C0C0C !important;
   }
 
   html[data-ledger-theme="office"] .auth-brand {
@@ -1015,11 +1018,11 @@
   }
 
   html[data-ledger-theme="office"] .toast {
-    background: #293A50 !important;
+    background: #0C0C0C !important;
     color: #FFFFFF !important;
-    border: 1px solid #C63D33 !important;
+    border: 1px solid #C94A00 !important;
     border-radius: var(--control-radius) !important;
-    box-shadow: 0 10px 26px rgba(41, 58, 80, 0.25) !important;
+    box-shadow: 3px 3px 0 #0C0C0C !important;
   }
 
   html[data-ledger-theme="office"] .evidence-preview figure {
@@ -1029,12 +1032,12 @@
   }
 
   /* ------------------------------------------------------------------------
-     FOOTER — Matches dark navy header bar
+     FOOTER — Matches the Workflow header bar
      ------------------------------------------------------------------------ */
   html[data-ledger-theme="office"] .workspace-footer {
-    background: #293A50 !important;
-    border-top: 2px solid #C63D33 !important;
-    color: #CBD5E1 !important;
+    background: #0C0C0C !important;
+    border-top: 2px solid #C94A00 !important;
+    color: #E8DFC7 !important;
   }
 
   html[data-ledger-theme="office"] .footer-brand strong {
@@ -1043,7 +1046,7 @@
   }
 
   html[data-ledger-theme="office"] .footer-links a {
-    color: #D9E2EC !important;
+    color: #FAF6EE !important;
     border: 1px solid rgba(255, 255, 255, 0.22) !important;
     border-radius: 6px !important;
     background: rgba(255, 255, 255, 0.06) !important;
@@ -1051,14 +1054,14 @@
   }
 
   html[data-ledger-theme="office"] .footer-links a:hover {
-    background: #C63D33 !important;
-    border-color: #C63D33 !important;
+    background: #C94A00 !important;
+    border-color: #C94A00 !important;
     color: #FFFFFF !important;
   }
 
   html[data-ledger-theme="office"] .footer-legal {
     border-top-color: rgba(255, 255, 255, 0.16) !important;
-    color: #CBD5E1 !important;
+    color: #E8DFC7 !important;
   }
 
   html[data-ledger-theme="office"] .footer-legal strong {
@@ -1135,9 +1138,28 @@
   }
 
   html[data-ledger-theme="office"] .theme-opt[aria-checked="true"] {
-    background: #293A50;
+    background: #0C0C0C;
     color: #FFFFFF;
   }
+
+  /* Workflow V2 component refinements: preserve Ledger's layout and interactions. */
+  html[data-ledger-theme="office"] .navbar { box-shadow: 0 4px 0 #0C0C0C !important; }
+  html[data-ledger-theme="office"] .btn { border: 2px solid #0C0C0C !important; box-shadow: 2px 2px 0 #0C0C0C !important; }
+  html[data-ledger-theme="office"] .btn:hover:not(:disabled) { transform: translate(-1px,-1px) !important; box-shadow: 3px 3px 0 #0C0C0C !important; }
+  html[data-ledger-theme="office"] .btn:active:not(:disabled) { transform: translate(2px,2px) !important; box-shadow:none !important; }
+  html[data-ledger-theme="office"] .btn:disabled { box-shadow:none !important; }
+  html[data-ledger-theme="office"] .btn.del { color:var(--danger) !important; background:var(--danger-soft) !important; }
+  html[data-ledger-theme="office"] .btn.del:hover { color:#FFFFFF !important; background:var(--danger) !important; }
+  html[data-ledger-theme="office"] .fi, html[data-ledger-theme="office"] .fsel { border:2px solid #0C0C0C !important; border-radius:0 !important; }
+  html[data-ledger-theme="office"] .ph-title { font-weight:400 !important; font-size:clamp(36px, 3.1vw, 48px) !important; letter-spacing:.02em !important; }
+  html[data-ledger-theme="office"] .section-heading h2, html[data-ledger-theme="office"] .chart-title, html[data-ledger-theme="office"] .detail-title { font-size:24px !important; font-weight:400 !important; letter-spacing:.02em !important; }
+  html[data-ledger-theme="office"] .sc-val { font-family:var(--font-display) !important; font-weight:400 !important; }
+  html[data-ledger-theme="office"] .main .lt th, html[data-ledger-theme="office"] #reportOutput table.report-screen-table th { background:var(--bg-alt) !important; color:var(--ink) !important; border-bottom:2px solid #0C0C0C !important; }
+  html[data-ledger-theme="office"] .case-stage-grid .case-status.not-charged { background:var(--panel) !important; color:var(--muted) !important; opacity:1; border-style:dashed !important; }
+  html[data-ledger-theme="office"] .mh { background:var(--bg-alt) !important; color:var(--ink) !important; border-bottom:2px solid #0C0C0C !important; }
+  html[data-ledger-theme="office"] .mh .mt, html[data-ledger-theme="office"] .mc-btn { color:var(--ink) !important; }
+  html[data-ledger-theme="office"] .mc-btn:hover { color:var(--accent) !important; }
+  html[data-ledger-theme="office"] .theme-opt[aria-checked="true"] { background:var(--accent); color:white; }
 
   /* Respect OS reduced-motion and Feedback toggle */
   @media (prefers-reduced-motion: reduce) {

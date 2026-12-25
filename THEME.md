@@ -1,4 +1,4 @@
-# Brandex Client Ledger — Theme & Design Instructions (v1.0)
+# Brandex Client Ledger — Theme & Design Instructions (v2.0)
 
 **Status:** UI baseline to preserve · 24 December 2026  
 **Repository:** [0utLawzz/Brandex-Client-Ledger](https://github.com/0utLawzz/Brandex-Client-Ledger)  
@@ -6,9 +6,9 @@
 
 ## 1. The current design is approved
 
-The Ledger uses **Dark Obsidian (Variation 2)** for screen views. Keep this distinct from Brandex Workflow's cream-and-orange neo-brutalist theme. The Workflow `THEME.md` is a reference for documenting standards, not a palette to copy. Preserve the current layout, navigation, client/case views, dashboard, spacing, and branding. Do not switch frameworks, rewrite the CSS, or introduce a new design system for a minor feature.
+**Workflow Light is the default**, aligned with Brandex Workflow's V2 design system (owner decision 25 December 2026). The established Ledger layout, navigation and financial behavior remain unchanged. The exact interface tokens are warm cream #F0E8D0, deep cream #E8DFC7, subtle cream #F5EEDC, panel #FAF6EE, ink #0C0C0C, burnt orange #C94A00, teal #0D9970 / #0A6B52, yellow #D4A800, info #0369A1, danger #B91C1C. Bebas Neue, Space Grotesk and DM Mono follow the V2 HTML gallery; use clean dark outlines and hard-offset shadows. Keep the existing original logo assets and print output unchanged. Legacy saved Office Light preferences map to Workflow Light. Dark Obsidian is optional via Feedback settings; explicit saved dark preferences remain respected. The remaining palette/typography and component notes below describe the legacy dark option unless they explicitly describe print.
 
-Source hierarchy: `index.html` loads `styles.css`, `workflow-updates.css`, inline styles, `ui-enhancements.css`, and finally `variation2.css`. The latter is the screen-theme authority and contains separate print overrides. The earlier CSS is a working dependency, not removable solely because it contains older tokens. `assets.js` may load `phase2.css` dynamically; trace load order before editing.
+Source hierarchy: `index.html` loads `styles.css`, `workflow-updates.css`, inline styles, `ui-enhancements.css`, and finally `variation2.css`. The latter is the dark screen-theme authority and contains separate print overrides. The default light theme is governed by office-light.css and the office panel styling. The earlier CSS is a working dependency, not removable solely because it contains older tokens. `assets.js` may load `phase2.css` dynamically; trace load order before editing.
 
 ## 2. Screen color palette
 
