@@ -941,62 +941,93 @@
     };
   }
 
+  // Load all rows without a long serial chain of network round trips.
+  // Only publish a new in-memory snapshot once both tables fully reconcile.
+  function ledgerRequestLimiter(limit) {
+    var running = 0, queue = [];
+    function next() {
+      if (running >= limit || !queue.length) return;
+      var job = queue.shift(); running++;
+      Promise.resolve().then(job.work).then(job.resolve, job.reject).finally(function () {
+        running--; next();
+      });
+    }
+    return function (work) {
+      return new Promise(function (resolve, reject) {
+        queue.push({ work: work, resolve: resolve, reject: reject });
+        next();
+      });
+    };
+  }
+  async function fetchLedgerPages(query, schedule, missingColumns) {
+    var requested = 1000, fallback = false;
+    async function getPage(offset, size, count) {
+      return schedule(function () { return query(offset, offset + size - 1, count, fallback); });
+    }
+    var first = await getPage(0, requested, true);
+    if (first.error && missingColumns.test(first.error.message || '')) {
+      fallback = true;
+      first = await getPage(0, requested, true);
+    }
+    if (first.error) throw first.error;
+    var rows = first.data || [];
+    var total = first.count;
+    if (!Number.isSafeInteger(total) || total < rows.length)
+      throw new Error('Ledger returned an invalid total count. Refresh and try again.');
+    if (!total) return [];
+    if (!rows.length) throw new Error('Ledger returned no rows for a non-empty count. Refresh and try again.');
+    // PostgREST may cap a request below the desired size; use its observed size.
+    var size = rows.length;
+    var jobs = [];
+    for (var offset = size; offset < total; offset += size) {
+      jobs.push({ offset: offset, expected: Math.min(size, total - offset) });
+    }
+    var pages = await Promise.all(jobs.map(async function (job) {
+      var result = await getPage(job.offset, size, false);
+      if (result.error) throw result.error;
+      if ((result.data || []).length !== job.expected)
+        throw new Error('Ledger changed while loading. Refresh for a complete result.');
+      return result.data || [];
+    }));
+    var all = rows.concat.apply(rows, pages);
+    var ids = new Set(all.map(function (row) { return row.id; }));
+    if (all.length !== total || ids.size !== total || ids.has(undefined) || ids.has(null))
+      throw new Error('Ledger pages overlapped or were incomplete. Refresh for a complete result.');
+    return all;
+  }
   var originalLoadEntries = window.loadEntries;
   if (typeof originalLoadEntries === 'function') {
+    var inflightEntries = null;
     window.loadEntries = async function () {
-      var pageSize = 500;
-      var entries = [];
-      var cases = [];
       if (!sb) return;
-      try {
-        for (var entryOffset = 0; ; entryOffset += pageSize) {
-          var entryQuery = sb.from('ledger_entries')
-            .select('*, clients(client_code, client_name, email, phone, city, postal_address, series(code,name,prefix)), cases(id, tm_no, folder_no, application_name, class_no, drive_folder_id)')
-            .order('entry_date', { ascending: false })
-            .order('created_at', { ascending: false })
-            .order('id', { ascending: false })
-            .range(entryOffset, entryOffset + pageSize - 1);
-          var entryResult = await entryQuery;
-          if (entryResult.error && /postal_address|class_no|drive_folder_id|evidence_path|column .* does not exist/i.test(entryResult.error.message || '')) {
-            entryResult = await sb.from('ledger_entries')
-              .select('*, clients(client_code, client_name, email, phone, city, series(code,name,prefix)), cases(id, tm_no, folder_no, application_name)')
-              .order('entry_date', { ascending: false })
-              .order('created_at', { ascending: false })
-              .order('id', { ascending: false })
-              .range(entryOffset, entryOffset + pageSize - 1);
-          }
-          if (entryResult.error) {
-            toast('LEDGER ENTRIES COULD NOT BE LOADED: ' + entryResult.error.message);
-            return;
-          }
-          entries = entries.concat(entryResult.data || []);
-          if (!entryResult.data || entryResult.data.length < pageSize) break;
+      if (inflightEntries) return inflightEntries;
+      inflightEntries = (async function () {
+        try {
+          var schedule = ledgerRequestLimiter(4);
+          var results = await Promise.all([
+            fetchLedgerPages(function (from, to, withCount, fallback) {
+              var fields = fallback
+                ? '*, clients(client_code, client_name, email, phone, city, series(code,name,prefix)), cases(id, tm_no, folder_no, application_name)'
+                : '*, clients(client_code, client_name, email, phone, city, postal_address, series(code,name,prefix)), cases(id, tm_no, folder_no, application_name, class_no, drive_folder_id)';
+              var q = withCount ? sb.from('ledger_entries').select(fields, {count:'exact'}) : sb.from('ledger_entries').select(fields);
+              return q.order('entry_date',{ascending:false}).order('created_at',{ascending:false}).order('id',{ascending:false}).range(from,to);
+            },schedule,/postal_address|class_no|drive_folder_id|evidence_path|column .* does not exist/i),
+            fetchLedgerPages(function (from,to,withCount,fallback) {
+              var fields = fallback ? 'id, client_id, tm_no, folder_no, application_name, status'
+                : 'id, client_id, tm_no, folder_no, application_name, status, class_no, drive_folder_id';
+              var q = withCount ? sb.from('cases').select(fields,{count:'exact'}) : sb.from('cases').select(fields);
+              return q.order('created_at',{ascending:false}).order('id',{ascending:false}).range(from,to);
+            },schedule,/class_no|drive_folder_id|column .* does not exist/i)
+          ]);
+          mem.entries = results[0];
+          mem.cases = results[1];
+          renderCaseList();
+        } catch (err) {
+          toast('COULD NOT LOAD COMPLETE LEDGER DATA: ' + (err && err.message ? err.message : 'NETWORK ERROR'));
+          throw err;
         }
-        for (var caseOffset = 0; ; caseOffset += pageSize) {
-          var result = await sb.from('cases')
-            .select('id, client_id, tm_no, folder_no, application_name, status, class_no, drive_folder_id')
-            .order('created_at', { ascending: false })
-            .order('id', { ascending: false })
-            .range(caseOffset, caseOffset + pageSize - 1);
-          if (result.error && /class_no|drive_folder_id|column .* does not exist/i.test(result.error.message || '')) {
-            result = await sb.from('cases').select('id, client_id, tm_no, folder_no, application_name, status')
-              .order('created_at', { ascending: false })
-              .order('id', { ascending: false })
-              .range(caseOffset, caseOffset + pageSize - 1);
-          }
-          if (result.error) {
-            toast('CASES COULD NOT BE LOADED: ' + result.error.message);
-            return;
-          }
-          cases = cases.concat(result.data || []);
-          if (!result.data || result.data.length < pageSize) break;
-        }
-        mem.entries = entries;
-        mem.cases = cases;
-        renderCaseList();
-      } catch (err) {
-        toast('COULD NOT LOAD LEDGER DATA: ' + (err && err.message ? err.message : 'NETWORK ERROR'));
-      }
+      })().finally(function () { inflightEntries = null; });
+      return inflightEntries;
     };
   }
 
