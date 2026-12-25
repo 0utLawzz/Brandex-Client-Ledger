@@ -197,13 +197,17 @@ renderClients = function() {
     if (!bySeries[sc]) bySeries[sc] = { name: sn, items: [] };
     bySeries[sc].items.push(c);
   });
+  const entriesByClient = new Map();
+  activeEntries(mem.entries).forEach(e => { if (!entriesByClient.has(e.client_id)) entriesByClient.set(e.client_id, []); entriesByClient.get(e.client_id).push(e); });
+  const casesByClient = new Map();
+  (mem.cases || []).forEach(c => { if (!casesByClient.has(c.client_id)) casesByClient.set(c.client_id, []); casesByClient.get(c.client_id).push(c.id); });
   const chunks = [];
   Object.keys(bySeries).sort().forEach(sc => {
     const g = bySeries[sc];
     chunks.push(`<div class="series-heading"><div class="series-banner">${clientDisplayText(sc)}</div><div class="series-heading-copy"><strong>${clientDisplayText(g.name)}</strong><span>${g.items.length} ${g.items.length === 1 ? 'account' : 'accounts'} in this view</span></div><span class="series-heading-rule" aria-hidden="true"></span></div>`);
     g.items.forEach(c => {
       let due = 0, rec = 0;
-      const clientEntries = activeEntries(mem.entries).filter(e => e.client_id === c.id);
+      const clientEntries = entriesByClient.get(c.id) || [];
       clientEntries.forEach(e => {
         due += Number(e.amount_due || 0);
         rec += Number(e.amount_received || 0);
@@ -212,7 +216,7 @@ renderClients = function() {
       const balCls = bal > 0 ? 'neg' : bal < 0 ? 'pos' : '';
       const caseCount = new Set([
         ...clientEntries.map(e => e.case_id).filter(Boolean),
-        ...(mem.cases || []).filter(item => item.client_id === c.id).map(item => item.id)
+        ...(casesByClient.get(c.id) || [])
       ]).size;
       const balanceLabel = bal > 0 ? 'Outstanding' : bal < 0 ? 'Credit balance' : 'Settled balance';
       chunks.push(`
@@ -226,7 +230,7 @@ renderClients = function() {
             <div class="cc-row"><dt>Email</dt><dd>${clientDisplayText(c.email || 'Not provided')}</dd></div>
           </dl>
           <div class="cc-balance ${balCls}"><span class="cc-balance-label">${balanceLabel}</span><div><span class="currency">PKR</span><strong class="cc-bal">${fmt(bal)}</strong></div></div>
-          <div class="cc-footer"><button class="btn cc-open" type="button" onclick="event.stopPropagation();openClientLedger('${clientDisplayText(c.id)}')" aria-label="Open ledger for ${clientDisplayText(c.client_code)}">Open ledger <span aria-hidden="true">↗</span></button></div>
+          <div class="cc-footer"><button class="btn cc-open br-primary" data-action-icon="↗" type="button" onclick="event.stopPropagation();openClientLedger('${clientDisplayText(c.id)}')" aria-label="Open ledger for ${clientDisplayText(c.client_code)}">Open ledger</button></div>
         </article>`);
     });
   });

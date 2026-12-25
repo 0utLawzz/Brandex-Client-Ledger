@@ -338,6 +338,7 @@
         if (res.error) return toast(friendlyErr(res.error));
         toast('Private note saved');
         await refreshOfficePanel(currentPanelClientId);
+        invalidateDashboardReminders();
       } finally {
         if (btn) btn.disabled = false;
       }
@@ -386,6 +387,7 @@
         .eq('id', toggleBtn.getAttribute('data-note-toggle'));
       if (noteRes.error) toast(friendlyErr(noteRes.error));
       await refreshOfficePanel(currentPanelClientId);
+      if (!noteRes.error) invalidateDashboardReminders();
       return;
     }
 
@@ -398,6 +400,7 @@
         .eq('id', delBtn.getAttribute('data-note-delete'));
       if (dRes.error) toast(friendlyErr(dRes.error));
       await refreshOfficePanel(currentPanelClientId);
+      if (!dRes.error) invalidateDashboardReminders();
       return;
     }
 
@@ -456,6 +459,77 @@
         statusBtn.disabled = false;
       }
     }
+  }
+
+  // Dashboard reminders use the existing private office table; never part of prints.
+  var remindersGeneration = 0;
+  var reminderInflight = null;
+  function pakistanDate() {
+    var parts = new Intl.DateTimeFormat('en-CA', {timeZone:'Asia/Karachi',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());
+    var value = {}; parts.forEach(function(p){value[p.type]=p.value;});
+    return value.year + '-' + value.month + '-' + value.day;
+  }
+  function clearDashboardReminders() {
+    remindersGeneration++; reminderInflight = null;
+    var section = document.getElementById('dashboardReminders');
+    var body = document.getElementById('dashboardReminderBody');
+    if(section) section.hidden=true;
+    if(body) body.textContent='';
+  }
+  function invalidateDashboardReminders() {
+    remindersGeneration++; reminderInflight=null;
+    void refreshDashboardReminders();
+  }
+  function refreshDashboardReminders() {
+    var section = document.getElementById('dashboardReminders');
+    var body = document.getElementById('dashboardReminderBody');
+    var gate = document.getElementById('authGate');
+    if (!section || !body || !sb || !gate || !gate.hidden) { clearDashboardReminders(); return Promise.resolve(); }
+    if (reminderInflight) return reminderInflight;
+    var gen = ++remindersGeneration;
+    section.hidden = false;
+    body.textContent = 'Checking private reminders…';
+    var date = pakistanDate();
+    var query = function () {return sb.from('ledger_internal_notes').select('id,client_id,case_id,body,due_date',{count:'exact'}).eq('note_type','reminder').eq('status','open');};
+    reminderInflight = Promise.all([
+      query().lt('due_date',date).order('due_date',{ascending:true}).order('id',{ascending:true}).limit(20),
+      query().eq('due_date',date).order('id',{ascending:true}).limit(20),
+      sb.from('ledger_internal_notes').select('id',{count:'exact',head:true}).eq('note_type','reminder').eq('status','open').is('due_date',null)
+    ]).then(function(results){
+      if(gen!==remindersGeneration || !gate.hidden) return;
+      if(results.some(function(r){return r.error || r.count==null;})) throw new Error('Could not load reminder counts. Please refresh.');
+      var overdue=results[0], due=results[1], undated=results[2];
+      var html='<div class="reminder-summary"><span class="reminder-overdue">'+overdue.count+' OVERDUE</span><span class="reminder-today">'+due.count+' DUE TODAY</span><span>'+undated.count+' WITHOUT DATE</span></div>';
+      var clients=new Map((mem.clients||[]).map(function(c){return [c.id,c];}));
+      var records=(overdue.data||[]).concat(due.data||[]);
+      if(!records.length) html+='<p class="office-empty">NO DATED REMINDERS DUE.</p>';
+      else {
+        html+='<div class="reminder-list">';
+        records.forEach(function(n){
+          var c=clients.get(n.client_id), isLate=n.due_date<date;
+          html+='<article class="reminder-row"><div class="reminder-account">'+esc(c? (c.client_code+' · '+(c.client_name||'')):'Client account')+'<div class="reminder-date '+(isLate?'overdue':'')+'">'+esc(n.due_date)+' · '+esc(caseLabel(n.case_id))+'</div></div><div class="reminder-description">'+esc(n.body)+'</div><button type="button" class="btn sm" data-reminder-client="'+esc(n.client_id)+'" aria-label="Open reminder client">VIEW ↗</button></article>';
+        });
+        html+='</div>';
+        if(overdue.count+due.count>records.length) html+='<p class="office-empty">SHOWING FIRST 20 IN EACH DUE GROUP. COUNTS INCLUDE ALL DUE REMINDERS.</p>';
+      }
+      body.innerHTML=html;
+    }).catch(function(){if(gen===remindersGeneration && gate.hidden)body.textContent='Could not load private reminders. Refresh to try again.';}).finally(function(){if(gen===remindersGeneration)reminderInflight=null;});
+    return reminderInflight;
+  }
+  var refreshRemindersButton=document.getElementById('refreshDashboardReminders');
+  if(refreshRemindersButton)refreshRemindersButton.addEventListener('click',refreshDashboardReminders);
+  var reminderSection=document.getElementById('dashboardReminders');
+  if(reminderSection)reminderSection.addEventListener('click',async function(event){
+    var btn=event.target.closest('[data-reminder-client]'); if(!btn)return;
+    var gate=document.getElementById('authGate'); if(!gate||!gate.hidden)return;
+    var clientId=btn.dataset.reminderClient;
+    if(!(mem.clients||[]).some(function(c){return c.id===clientId;})) {toast('Client not in the loaded directory. Refresh and try again.');return;}
+    activeTab='notes'; await openClientLedger(clientId); await refreshOfficePanel(clientId);
+  });
+  if(sb && sb.auth) sb.auth.onAuthStateChange(function(event){if(event==='SIGNED_OUT')clearDashboardReminders();});
+  if(typeof loadDashboard==='function'){
+    var dashboardBeforeReminders=loadDashboard;
+    loadDashboard=async function(){var result=await dashboardBeforeReminders.apply(this,arguments);void refreshDashboardReminders();return result;};
   }
 
   window.refreshOfficePanel = refreshOfficePanel;

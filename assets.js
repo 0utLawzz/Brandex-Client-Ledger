@@ -10,7 +10,8 @@ window.BRANDEX_ASSETS = window.BRANDEX_ASSETS || {};
   A.tagline = A.tagline || 'IP LAW FIRM';
   A.accent = A.accent || '#C94A00';
   A.logoMark = A.logoMark || 'assets/logo-mark.png';
-  A.favicon = A.favicon || 'assets/favicon.png';
+  A.favicon = A.favicon || 'assets/brandex-mark-12-source.png';
+  A.appIcon = A.appIcon || 'assets/brandex-mark-12-source.png';
   A.logoLockup = A.logoLockup || 'assets/logo-lockup.png';
 })();
 

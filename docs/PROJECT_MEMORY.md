@@ -105,3 +105,9 @@ Update this file when the user confirms a product rule or when inspected behavio
 The user subsequently asked to complete the handover and the latest browser comments. App/UI updates and additive migration proposal are on `feature/post-release-annotations`; migration 007 is not applied to production. See [implementation state and review steps](handovers/2026-11-01-post-release-handover.md). Supabase branching is unavailable on the connected plan, so preview database verification is still needed. Google Drive Picker UI is prepared with a narrow `drive.file` scope; credentials remain unconfigured because the open Google Cloud project is labeled “DriveMCP 50738” and may be for another integration.
 
 The user-confirmed workflow rules are implemented on `feature/post-release-annotations`: client selectors are pinned in client-ledger context, Class 1–45 is case-level, stage progression is forward-only from the actual starting stage, and case-stage summaries expose charge/payment details. Preview review and isolated DB migration remain outstanding.
+
+## Owner-approved UI direction — 25 December 2026
+
+- Original Workflow V3 is the chosen default; Dark Teal/Cream, Bright Teal, Yellow, Purple, Maroon and historical themes are optional Settings presets. Ship first to a review branch and obtain explicit preview approval before production. No React migration merely for visual polish.
+- Define a shared, framework-neutral Brandex standard for future apps; keep existing app architecture and financial records stable. Preserve Claude V2.1 package as supplied. From original 20-option sheet, 04 for light and 12 for dark surfaces are selected; 07/13/16 misspelled wordmark references stay style-only. Official master remains unchanged.
+- Existing private reminders gain a read-only office due-today/overdue dashboard using Pakistan local date; notes and reminder bodies stay out of every client export. No migration or outbound notification.

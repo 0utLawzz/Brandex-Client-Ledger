@@ -52,3 +52,13 @@
 .case-stage-grid .case-status small {font-size:9px;font-weight:400;}
 .case-stage-grid .not-charged {opacity:.7;border-style:dashed;}
 @media(max-width:700px){.case-stage-grid{grid-template-columns:1fr;}}
+
+/* Screen-only four-segment fee progress. Uses the existing stage statuses, not legal case progress. */
+@media screen {
+  .case-stage-progress{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;height:8px;margin:7px 0 8px;width:100%;}
+  .case-stage-progress .fee-progress-segment{border:1px solid var(--border-strong,#292929);background:var(--bg-alt,#E8DFC7);min-width:0;}
+  .case-stage-progress .cleared{background:#0A6B52;border-color:#0A6B52;}
+  .case-stage-progress .outstanding{background:#D4A800;border-color:#A06F00;}
+  .case-stage-progress .not-charged{background:var(--bg-alt,#E8DFC7);border-style:dashed;}
+}
+@media print{.case-stage-progress{display:none!important;}}
