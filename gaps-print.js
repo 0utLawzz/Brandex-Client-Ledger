@@ -317,7 +317,7 @@ function reportRowHTML(e) {
   const badge = (typeof stageBadge === 'function') ? stageBadge(e.stage) : escPrint(e.stage || '—');
   const classNo = Number(e.cases?.class_no || 0);
   const classChip = classNo ? `<span class="entry-class-chip class-color-${(classNo - 1) % 6 + 1}">${classNo}</span>` : '—';
-  const safeId = escPrint(e.id || '');
+  const safeId = escPrint(e.id ?? '');
   const safeType = escPrint(e.entry_type || '');
   return `<tr class="${safeType}-row" data-id="${safeId}">
     <td><input type="checkbox" class="row-check" aria-label="Select ${clientDisplayText(code)} ${clientDisplayText(e.entry_date || '')} ${clientDisplayText(e.entry_type)}" value="${safeId}" onchange="toggleRow(this.value,this.checked)"></td>
@@ -353,13 +353,23 @@ function toggleGroupChecks(el) {
   });
 }
 
+// Checkbox values are strings, while the database may return numeric identifiers.
+// Prefer the currently rendered report controls so group and individual checks agree.
+function getReportSelectedIds() {
+  const report = document.getElementById('reportOutput') || document.getElementById('reportContent') || document.getElementById('reportTable');
+  const boxes = report ? Array.from(report.querySelectorAll('.row-check')) : [];
+  if (boxes.length) return new Set(boxes.filter(cb => cb.checked && !cb.disabled && cb.value !== '').map(cb => String(cb.value)));
+  return new Set(typeof selectedRows !== 'undefined' ? Array.from(selectedRows, String) : []);
+}
+
 function printSelectedA4() {
   const reportRows = Array.isArray(window._reportRows) ? window._reportRows : [];
   if (!reportRows.length) {
     return toast('Run a report first — nothing selected to export');
   }
-  const hasChecks = typeof selectedRows !== 'undefined' && selectedRows.size > 0;
-  const list = hasChecks ? reportRows.filter(e => selectedRows.has(e.id)) : reportRows;
+  const checkedIds = getReportSelectedIds();
+  const hasChecks = checkedIds.size > 0;
+  const list = hasChecks ? reportRows.filter(e => e.id != null && checkedIds.has(String(e.id))) : reportRows;
   if (!list.length) return toast('No rows selected for print/export');
   const scope = hasChecks
     ? `Selected report rows (${list.length})`
