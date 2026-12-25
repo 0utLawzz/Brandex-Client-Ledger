@@ -1283,7 +1283,8 @@
   document.addEventListener('input', function (event) {
     var field = event.target;
     if (field && (field.id === 'authEmail' || field.id === 'authPassword' || field.hasAttribute('data-preserve-case'))) return;
-    if (!field || !/^(INPUT|TEXTAREA)$/.test(field.tagName) || /^(password|date|number)$/i.test(field.type || '')) return;
+    // Checkbox/radio values are record identifiers, not editable display text.
+    if (!field || !/^(INPUT|TEXTAREA)$/.test(field.tagName) || /^(password|date|number|checkbox|radio)$/i.test(field.type || '')) return;
     var start = field.selectionStart, end = field.selectionEnd;
     field.value = field.value.toUpperCase();
     if (typeof start === 'number' && typeof end === 'number') field.setSelectionRange(start, end);
