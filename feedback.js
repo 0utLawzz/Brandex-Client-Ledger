@@ -63,14 +63,14 @@
   var themeButtons = Array.prototype.slice.call(document.querySelectorAll('.theme-opt[data-theme-value]'));
   var themeColorMeta = document.getElementById('themeColorMeta');
   function applyTheme(theme, persist) {
-    var next = theme === 'office' ? 'office' : 'obsidian';
+    var next = theme === 'obsidian' ? 'obsidian' : 'office';
     if (next === 'office') {
       document.documentElement.setAttribute('data-ledger-theme', 'office');
     } else {
       document.documentElement.removeAttribute('data-ledger-theme');
     }
     if (themeColorMeta) {
-      themeColorMeta.setAttribute('content', next === 'office' ? '#293A50' : '#121418');
+      themeColorMeta.setAttribute('content', next === 'office' ? '#0C0C0C' : '#121418');
     }
     themeButtons.forEach(function (btn) {
       var active = btn.getAttribute('data-theme-value') === next;
@@ -82,8 +82,8 @@
     }
   }
   if (themeButtons.length) {
-    var savedTheme = 'obsidian';
-    try { savedTheme = localStorage.getItem('brandex-ledger-theme') === 'office' ? 'office' : 'obsidian'; } catch (_) { /* ignore */ }
+    var savedTheme = 'office';
+    try { savedTheme = localStorage.getItem('brandex-ledger-theme') === 'obsidian' ? 'obsidian' : 'office'; } catch (_) { /* ignore */ }
     applyTheme(savedTheme, false);
     themeButtons.forEach(function (btn, index) {
       btn.addEventListener('click', function () {

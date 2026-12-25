@@ -6,9 +6,9 @@
 <title>Brandex Law Associate – Trademark Client Ledger</title>
 <meta name="description" content="Manage trademark client accounts, stage charges, payment receipts, and printable A4 ledger statements for Brandex Law Associate.">
 <meta name="robots" content="index, follow">
-<meta name="theme-color" id="themeColorMeta" content="#121418">
+<meta name="theme-color" id="themeColorMeta" content="#0C0C0C">
 <script>
-(function(){try{if(localStorage.getItem('brandex-ledger-theme')==='office'){document.documentElement.setAttribute('data-ledger-theme','office');var m=document.getElementById('themeColorMeta');if(m)m.setAttribute('content','#293A50');}}catch(_){}})();
+(function(){var theme='office';try{if(localStorage.getItem('brandex-ledger-theme')==='obsidian')theme='obsidian';}catch(_){}if(theme==='office')document.documentElement.setAttribute('data-ledger-theme','office');var m=document.getElementById('themeColorMeta');if(m)m.setAttribute('content',theme==='office'?'#0C0C0C':'#121418');})();
 </script>
 <link rel="icon" type="image/png" href="assets/brandex-favicon-20261003.png">
 <link rel="apple-touch-icon" href="assets/brandex-logo-12.png">
@@ -118,8 +118,8 @@
         <div class="theme-switcher" role="radiogroup" aria-label="Display theme">
           <span class="theme-switcher-label">THEME</span>
           <div class="theme-switcher-options">
-            <button type="button" class="theme-opt" data-theme-value="obsidian" role="radio" aria-checked="true">Dark Obsidian</button>
-            <button type="button" class="theme-opt" data-theme-value="office" role="radio" aria-checked="false">Office Light</button>
+            <button type="button" class="theme-opt" data-theme-value="obsidian" role="radio" aria-checked="false">Dark Obsidian</button>
+            <button type="button" class="theme-opt" data-theme-value="office" role="radio" aria-checked="true">Workflow Light</button>
           </div>
         </div>
       </div>
