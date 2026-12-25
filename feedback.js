@@ -66,6 +66,14 @@
     } else {
       document.documentElement.removeAttribute('data-ledger-theme');
     }
+    var darkHeader = ['original','darkteal','workflow','obsidian'].indexOf(next)>=0;
+    var lightMark = 'assets/brandex-mark-04-source.png';
+    var darkMark = 'assets/brandex-mark-12-source.png';
+    var headerMark = document.querySelector('.nb-logo');
+    var authMark = document.querySelector('.auth-brand img');
+    function selectMark(img,dark){if(!img)return;img.src=dark?darkMark:lightMark;img.classList.toggle('brandex-mark-dark',dark);img.classList.toggle('brandex-mark-light',!dark);}
+    selectMark(headerMark,darkHeader);selectMark(authMark,next==='obsidian');
+    document.querySelectorAll('link[rel="icon"],link[rel="apple-touch-icon"]').forEach(function(link){link.href=darkHeader?darkMark:lightMark;});
     if (themeColorMeta) {
       themeColorMeta.setAttribute('content', next === 'obsidian' || next === 'workflow' || next === 'original' ? '#121418' : '#FFFFFF');
     }

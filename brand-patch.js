@@ -5,12 +5,12 @@
 
   function applyChrome() {
     var link = document.querySelector('link[rel="icon"]');
-    if (link) link.href = A.favicon || 'assets/brandex-favicon-06-v21.png';
+    if (link) link.href = A.favicon || 'assets/brandex-mark-12-source.png';
     var brand = document.querySelector('.nb-brand');
     if (brand && !brand.querySelector('.nb-logo')) {
       var img = document.createElement('img');
       img.className = 'nb-logo'; img.alt = 'Brandex'; img.width = 40; img.height = 40;
-      img.src = A.appIcon || 'assets/brandex-app-icon-06-v21.png';
+      img.src = A.appIcon || 'assets/brandex-mark-12-source.png';
       brand.insertBefore(img, brand.firstChild);
     }
   }

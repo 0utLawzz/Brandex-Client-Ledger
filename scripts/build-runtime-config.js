@@ -41,7 +41,8 @@ const publicFiles = [
   'assets/brandex-favicon-20261003.png','assets/brandex-logo-12.png',
   'assets/brandex-logo-15.png','assets/brandex-social-preview-20261003.png',
   'assets/favicon.png','assets/logo-lockup.png','assets/logo-mark.png',
-  'assets/brandex-app-icon-06-v21.png','assets/brandex-favicon-06-v21.png','assets/brandex-apple-06-v21.png'
+  'assets/brandex-app-icon-06-v21.png','assets/brandex-favicon-06-v21.png','assets/brandex-apple-06-v21.png',
+  'assets/brandex-mark-04-source.png','assets/brandex-mark-12-source.png'
 ];
 for (const file of publicFiles) {
   if (!fs.existsSync(file)) continue;
