@@ -172,9 +172,9 @@
     async function renderMatch() {
       var tm = String(field.value || '').trim();
       if (!tm) { box.innerHTML = ''; return; }
-      var found = await lookupCaseByTM(tm);
+      var found = await lookupCaseByTM(tm, document.getElementById('chClient')?.value, document.getElementById('chClass')?.value, document.getElementById('chFolder')?.value);
       if (!found) {
-        box.innerHTML = '<div class="tm-match-grid"><div class="tm-match-cell"><span>Trademark Number</span><strong>' + escapeHTML(tm) + '</strong></div><div class="tm-match-cell"><span>Case Match</span><strong>NO EXISTING CASE · WILL CREATE ON SAVE</strong></div></div>';
+        box.innerHTML = '<div class="tm-match-grid"><div class="tm-match-cell"><span>Trademark Number</span><strong>' + escapeHTML(tm) + '</strong></div><div class="tm-match-cell"><span>Case Match</span><strong>NO UNIQUE CASE MATCH · VERIFY CLIENT, CLASS AND FOLDER</strong></div></div>';
         return;
       }
       var client = (mem.clients || []).find(function (c) { return c.id === found.client_id; }) || {};

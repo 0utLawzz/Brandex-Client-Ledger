@@ -3,7 +3,7 @@
   "framework": null,
   "installCommand": "echo 'Skipping install for static site'",
   "buildCommand": "node scripts/build-runtime-config.js",
-  "outputDirectory": ".",
+  "outputDirectory": "dist",
   "headers": [
     {
       "source": "/(.*)",
@@ -34,12 +34,6 @@
           "value": "public, max-age=86400, immutable"
         }
       ]
-    }
-  ],
-  "rewrites": [
-    {
-      "source": "/(.*)",
-      "destination": "/index.html"
     }
   ]
 }

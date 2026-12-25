@@ -130,6 +130,8 @@ GRANT EXECUTE ON FUNCTION public.ledger_user_role() TO authenticated;
 GRANT EXECUTE ON FUNCTION public.is_ledger_office_user() TO authenticated;
 GRANT EXECUTE ON FUNCTION public.is_ledger_writer() TO authenticated;
 GRANT EXECUTE ON FUNCTION public.is_ledger_authorized_editor() TO authenticated;
+-- Return only this caller's email for the invoker-side note/proposal audit trigger.
+GRANT EXECUTE ON FUNCTION public.ledger_actor_email() TO authenticated;
 
 -- ------------------------------------------------------------
 -- 2. ADDITIVE COLUMNS ON ledger_entries (idempotency + audit meta)
@@ -383,7 +385,9 @@ CREATE POLICY "proposals_editor_update" ON public.ledger_proposals
   WITH CHECK (public.is_ledger_authorized_editor());
 
 REVOKE ALL ON public.ledger_proposals FROM PUBLIC, anon;
-GRANT SELECT, INSERT, UPDATE ON public.ledger_proposals TO authenticated;
+REVOKE INSERT, UPDATE ON public.ledger_proposals FROM authenticated;
+GRANT SELECT ON public.ledger_proposals TO authenticated;
+GRANT INSERT (client_id, case_id, stage, title, proposed_amount, notes, status) ON public.ledger_proposals TO authenticated;
 
 -- Derived view showing payment state from real active linked receipts.
 CREATE OR REPLACE VIEW public.ledger_proposals_with_status
@@ -426,7 +430,7 @@ DROP POLICY IF EXISTS "ledger_update_authorized" ON public.ledger_entries;
 
 CREATE POLICY "ledger_select_authenticated" ON public.ledger_entries
   FOR SELECT TO authenticated
-  USING (true);
+  USING (public.is_ledger_office_user());
 
 CREATE POLICY "ledger_insert_writer" ON public.ledger_entries
   FOR INSERT TO authenticated
@@ -438,12 +442,67 @@ CREATE POLICY "ledger_update_authorized" ON public.ledger_entries
   WITH CHECK (public.is_ledger_authorized_editor());
 
 REVOKE DELETE ON public.ledger_entries FROM PUBLIC, anon, authenticated;
-REVOKE INSERT, UPDATE ON public.ledger_entries FROM PUBLIC, anon;
-GRANT SELECT, INSERT, UPDATE ON public.ledger_entries TO authenticated;
+REVOKE INSERT, UPDATE ON public.ledger_entries FROM PUBLIC, anon, authenticated;
+GRANT SELECT ON public.ledger_entries TO authenticated;
 
 -- ------------------------------------------------------------
 -- 7. TRANSACTIONAL & IDEMPOTENT POSTING RPCs
 -- ------------------------------------------------------------
+
+CREATE OR REPLACE FUNCTION public.ledger_resolve_case(
+  p_client_id uuid, p_tm text, p_class smallint DEFAULT NULL, p_folder text DEFAULT NULL
+) RETURNS uuid
+LANGUAGE plpgsql SECURITY INVOKER SET search_path = public, pg_temp
+AS $$
+DECLARE
+  v_ids uuid[];
+  v_norm text := public.normalize_tm(p_tm);
+  v_folder text := NULLIF(btrim(p_folder), '');
+BEGIN
+  IF v_norm IS NULL THEN RETURN NULL; END IF;
+  -- Serialize by normalized TM while preserving existing legacy duplicates.
+  PERFORM pg_advisory_xact_lock(hashtextextended('ledger-tm:' || v_norm, 0));
+  SELECT array_agg(c.id) INTO v_ids
+  FROM public.cases c
+  WHERE c.tm_no_normalized = v_norm AND c.client_id = p_client_id
+    AND (p_class IS NULL OR c.class_no = p_class OR c.class_no IS NULL)
+    AND (v_folder IS NULL OR upper(btrim(c.folder_no)) = upper(v_folder) OR c.folder_no IS NULL);
+  IF cardinality(v_ids) = 1 THEN RETURN v_ids[1]; END IF;
+  IF cardinality(v_ids) > 1 THEN
+    RAISE EXCEPTION 'Multiple cases match this trademark for this client; specify the correct class and folder, or link the exact charge';
+  END IF;
+  IF EXISTS(SELECT 1 FROM public.cases c WHERE c.tm_no_normalized = v_norm AND c.client_id = p_client_id) THEN
+    RAISE EXCEPTION 'Trademark exists for this client with different class or folder. Verify the original case; no record was changed';
+  END IF;
+  IF EXISTS(SELECT 1 FROM public.cases c WHERE c.tm_no_normalized = v_norm) THEN
+    RAISE EXCEPTION 'Trademark exists under a different client. Select its verified client; no record was changed';
+  END IF;
+  RETURN NULL;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.ledger_resolve_case(uuid,text,smallint,text) FROM PUBLIC, anon, authenticated;
+
+CREATE OR REPLACE FUNCTION public.ledger_validate_forward_charge(p_case_id uuid,p_stage text)
+RETURNS void LANGUAGE plpgsql SECURITY INVOKER SET search_path = public, pg_temp AS $$
+DECLARE v_highest int; v_want int; v_status jsonb;
+BEGIN
+  IF p_case_id IS NULL OR p_stage IS NULL THEN RETURN; END IF;
+  PERFORM 1 FROM public.cases WHERE id=p_case_id FOR UPDATE;
+  SELECT max(array_position(ARRAY['S1','S2','S3','S4'],stage)) INTO v_highest
+  FROM public.ledger_entries WHERE case_id=p_case_id AND entry_type='charge' AND voided_at IS NULL;
+  v_want := array_position(ARRAY['S1','S2','S3','S4'],p_stage);
+  IF v_highest IS NULL THEN RETURN; END IF;
+  IF v_want < v_highest OR v_want > v_highest+1 THEN RAISE EXCEPTION 'Case stages must proceed forward from the actual existing stage'; END IF;
+  v_status := public.ledger_case_stage_status(p_case_id);
+  IF v_want > v_highest AND NOT COALESCE((v_status -> ('S'||v_highest::text) ->> 'paid')::boolean,false) THEN
+    RAISE EXCEPTION 'Previous stage must be fully cleared before posting the next stage';
+  END IF;
+  IF v_want = v_highest AND COALESCE((v_status -> p_stage ->> 'paid')::boolean,false) THEN
+    RAISE EXCEPTION 'This stage is already cleared. Select the next forward stage';
+  END IF;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.ledger_validate_forward_charge(uuid,text) FROM PUBLIC, anon, authenticated;
 
 CREATE OR REPLACE FUNCTION public.ledger_post_charge(
   p_client_id        uuid,
@@ -490,6 +549,11 @@ BEGIN
   WHERE request_id = v_req_id
   LIMIT 1;
   IF FOUND THEN
+    IF v_existing_entry.client_id IS DISTINCT FROM p_client_id OR v_existing_entry.entry_type <> 'charge'
+       OR v_existing_entry.amount_due IS DISTINCT FROM round(p_amount,2)
+       OR v_existing_entry.stage IS DISTINCT FROM p_stage THEN
+      RAISE EXCEPTION 'Request ID belongs to a different charge; create a new request';
+    END IF;
     RETURN jsonb_build_object('entry', to_jsonb(v_existing_entry), 'case_id', v_existing_entry.case_id, 'duplicate', true);
   END IF;
 
@@ -521,36 +585,16 @@ BEGIN
     RAISE EXCEPTION 'Class number must be between 1 and 45';
   END IF;
 
-  -- Atomic case lookup / create inside the same transaction as the charge insert.
+  -- Match selected client and provided class/folder; never overwrite case identity.
   IF v_tm_norm IS NOT NULL THEN
-    SELECT c.id, c.client_id, c.application_name
-      INTO v_case_id, v_case_owner, v_case_app
-    FROM public.cases c
-    WHERE c.tm_no_normalized = v_tm_norm
-    ORDER BY c.created_at
-    LIMIT 1;
-
-    IF v_case_id IS NOT NULL THEN
-      IF v_case_owner <> p_client_id THEN
-        RAISE EXCEPTION 'Trademark number % belongs to another client account', v_tm;
-      END IF;
-      IF (v_app IS NOT NULL AND (v_case_app IS NULL OR btrim(v_case_app) = '')) OR p_class_no IS NOT NULL THEN
-        UPDATE public.cases
-        SET application_name = CASE WHEN v_app IS NOT NULL AND (application_name IS NULL OR btrim(application_name) = '') THEN v_app ELSE application_name END,
-            class_no = COALESCE(p_class_no, class_no),
-            updated_at = now()
-        WHERE id = v_case_id;
-      END IF;
-    ELSE
-      INSERT INTO public.cases (client_id, tm_no, folder_no, application_name, class_no)
-      VALUES (p_client_id, v_tm, v_folder, v_app, p_class_no)
-      RETURNING id INTO v_case_id;
-    END IF;
-  ELSE
+    v_case_id := public.ledger_resolve_case(p_client_id, v_tm, p_class_no, v_folder);
+  END IF;
+  IF v_case_id IS NULL THEN
     INSERT INTO public.cases (client_id, tm_no, folder_no, application_name, class_no)
-    VALUES (p_client_id, NULL, v_folder, v_app, p_class_no)
+    VALUES (p_client_id, v_tm, v_folder, v_app, p_class_no)
     RETURNING id INTO v_case_id;
   END IF;
+  PERFORM public.ledger_validate_forward_charge(v_case_id,p_stage);
 
   PERFORM set_config('brandex.audit_reason', 'New charge posted', true);
   PERFORM set_config('brandex.audit_action', 'insert', true);
@@ -577,6 +621,11 @@ EXCEPTION
   WHEN unique_violation THEN
     SELECT * INTO v_existing_entry FROM public.ledger_entries WHERE request_id = v_req_id LIMIT 1;
     IF FOUND THEN
+      IF v_existing_entry.client_id IS DISTINCT FROM p_client_id OR v_existing_entry.entry_type <> 'charge'
+         OR v_existing_entry.amount_due IS DISTINCT FROM round(p_amount,2)
+         OR v_existing_entry.stage IS DISTINCT FROM p_stage THEN
+        RAISE EXCEPTION 'Request ID belongs to a different charge; create a new request';
+      END IF;
       RETURN jsonb_build_object('entry', to_jsonb(v_existing_entry), 'case_id', v_existing_entry.case_id, 'duplicate', true);
     END IF;
     RAISE;
@@ -625,6 +674,11 @@ BEGIN
   WHERE request_id = v_req_id
   LIMIT 1;
   IF FOUND THEN
+    IF v_existing_entry.client_id IS DISTINCT FROM p_client_id OR v_existing_entry.entry_type <> 'receiving'
+       OR v_existing_entry.amount_received IS DISTINCT FROM round(p_amount,2)
+       OR v_existing_entry.linked_entry_id IS DISTINCT FROM p_linked_entry_id THEN
+      RAISE EXCEPTION 'Request ID belongs to a different payment; create a new request';
+    END IF;
     RETURN jsonb_build_object('entry', to_jsonb(v_existing_entry), 'case_id', v_existing_entry.case_id, 'duplicate', true);
   END IF;
 
@@ -664,32 +718,19 @@ BEGIN
       RAISE EXCEPTION 'Linked charge belongs to a different client account';
     END IF;
     v_case_id := v_linked.case_id;
-    IF v_stage IS NULL THEN
-      v_stage := v_linked.stage;
+    IF v_stage IS NOT NULL AND v_stage IS DISTINCT FROM v_linked.stage THEN
+      RAISE EXCEPTION 'Payment stage does not match the linked charge';
     END IF;
-  END IF;
-
-  IF v_tm_norm IS NOT NULL THEN
-    SELECT c.id, c.client_id INTO v_case_id, v_case_owner
-    FROM public.cases c
-    WHERE c.tm_no_normalized = v_tm_norm
-    ORDER BY c.created_at
-    LIMIT 1;
-
-    IF v_case_id IS NOT NULL THEN
-      IF v_case_owner <> p_client_id THEN
-        RAISE EXCEPTION 'Trademark number % belongs to another client account', v_tm;
-      END IF;
-      IF p_linked_entry_id IS NOT NULL AND v_linked.case_id IS NOT NULL AND v_linked.case_id <> v_case_id THEN
-        RAISE EXCEPTION 'Trademark number % does not match the linked charge case', v_tm;
-      END IF;
-    ELSE
-      IF p_linked_entry_id IS NOT NULL AND v_linked.case_id IS NOT NULL THEN
-        RAISE EXCEPTION 'Trademark number % does not match the linked charge case', v_tm;
-      END IF;
-      INSERT INTO public.cases (client_id, tm_no)
-      VALUES (p_client_id, v_tm)
-      RETURNING id INTO v_case_id;
+    v_stage := v_linked.stage;
+    IF v_tm_norm IS NOT NULL AND NOT EXISTS(
+      SELECT 1 FROM public.cases c WHERE c.id=v_case_id AND c.client_id=p_client_id AND c.tm_no_normalized=v_tm_norm
+    ) THEN
+      RAISE EXCEPTION 'Trademark number does not match the exact linked charge case';
+    END IF;
+  ELSIF v_tm_norm IS NOT NULL THEN
+    v_case_id := public.ledger_resolve_case(p_client_id, v_tm);
+    IF v_case_id IS NULL THEN
+      INSERT INTO public.cases (client_id, tm_no) VALUES (p_client_id, v_tm) RETURNING id INTO v_case_id;
     END IF;
   END IF;
 
@@ -720,6 +761,11 @@ EXCEPTION
   WHEN unique_violation THEN
     SELECT * INTO v_existing_entry FROM public.ledger_entries WHERE request_id = v_req_id LIMIT 1;
     IF FOUND THEN
+      IF v_existing_entry.client_id IS DISTINCT FROM p_client_id OR v_existing_entry.entry_type <> 'receiving'
+         OR v_existing_entry.amount_received IS DISTINCT FROM round(p_amount,2)
+         OR v_existing_entry.linked_entry_id IS DISTINCT FROM p_linked_entry_id THEN
+        RAISE EXCEPTION 'Request ID belongs to a different payment; create a new request';
+      END IF;
       RETURN jsonb_build_object('entry', to_jsonb(v_existing_entry), 'case_id', v_existing_entry.case_id, 'duplicate', true);
     END IF;
     RAISE;
@@ -767,12 +813,12 @@ BEGIN
 
   SELECT * INTO v_existing FROM public.ledger_entries WHERE request_id = v_req_id LIMIT 1;
   IF FOUND THEN
-    UPDATE public.ledger_proposals
-    SET status = 'accepted', charge_entry_id = v_existing.id, request_id = COALESCE(request_id, v_req_id),
-        decided_at = COALESCE(decided_at, now()), decided_by = COALESCE(decided_by, auth.uid()), updated_at = now()
-    WHERE id = v_prop.id;
-    RETURN jsonb_build_object('proposal_id', v_prop.id, 'entry', to_jsonb(v_existing), 'duplicate', true);
+    RAISE EXCEPTION 'Request ID already belongs to another transaction; retry the original proposal';
   END IF;
+  IF NOT EXISTS (SELECT 1 FROM public.clients WHERE id=v_prop.client_id AND is_active) THEN
+    RAISE EXCEPTION 'Client account is inactive or missing';
+  END IF;
+  PERFORM public.ledger_validate_forward_charge(v_prop.case_id,v_prop.stage);
 
   PERFORM set_config('brandex.audit_reason', 'Proposal accepted & converted: ' || left(v_prop.title, 120), true);
   PERFORM set_config('brandex.audit_action', 'proposal_convert', true);
@@ -831,7 +877,10 @@ BEGIN
     RAISE EXCEPTION 'Proposal not found';
   END IF;
 
-  -- Explicitly NEVER reverses or voids real charges or receipts.
+  -- Financial entries require an explicit correction; a posted proposal cannot be relabelled.
+  IF v_prop.charge_entry_id IS NOT NULL AND p_status <> 'accepted' THEN
+    RAISE EXCEPTION 'This proposal already posted a charge; use authorized financial correction first';
+  END IF;
   UPDATE public.ledger_proposals
   SET status = p_status,
       decision_reason = NULLIF(btrim(p_reason), ''),
@@ -1054,7 +1103,8 @@ REVOKE ALL ON FUNCTION public.ledger_void_entry_authorized(uuid, text) FROM PUBL
 GRANT EXECUTE ON FUNCTION public.ledger_void_entry_authorized(uuid, text) TO authenticated;
 
 REVOKE ALL ON FUNCTION public.get_case_financial_summary(uuid) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.get_case_financial_summary(uuid) TO service_role, authenticated;
+REVOKE EXECUTE ON FUNCTION public.get_case_financial_summary(uuid) FROM authenticated;
+GRANT EXECUTE ON FUNCTION public.get_case_financial_summary(uuid) TO service_role;
 
 COMMIT;
 
