@@ -5,12 +5,12 @@
 
   function applyChrome() {
     var link = document.querySelector('link[rel="icon"]');
-    if (link) link.href = A.favicon || 'assets/brandex-favicon-20261003.png';
+    if (link) link.href = A.favicon || 'assets/brandex-favicon-06-v21.png';
     var brand = document.querySelector('.nb-brand');
     if (brand && !brand.querySelector('.nb-logo')) {
       var img = document.createElement('img');
       img.className = 'nb-logo'; img.alt = 'Brandex'; img.width = 40; img.height = 40;
-      img.src = A.logoMark || 'assets/brandex-logo-15.png';
+      img.src = A.appIcon || 'assets/brandex-app-icon-06-v21.png';
       brand.insertBefore(img, brand.firstChild);
     }
   }
@@ -156,6 +156,7 @@
         if (!card.querySelector('.cc-edit')) {
           var edit = document.createElement('button');
           edit.className = 'btn sm cc-edit';
+          edit.dataset.compactIcon = '✎';
           edit.textContent = 'Edit';
           edit.setAttribute('aria-label', 'Edit client ' + code);
           edit.onclick = function (ev) { ev.stopPropagation(); openClientModal(id); };
@@ -166,6 +167,7 @@
           var isInactive = client && client.is_active === false;
           status.className = 'btn sm ' + (isInactive ? 'cc-restore' : 'cc-delete');
           status.textContent = isInactive ? 'Restore' : 'Delete';
+          status.dataset.compactIcon = isInactive ? '↶' : '×';
           status.setAttribute('aria-label', (isInactive ? 'Restore client ' : 'Delete client ') + code);
           status.onclick = function (ev) { ev.stopPropagation(); setClientActive(id, isInactive); };
           footer.appendChild(status);

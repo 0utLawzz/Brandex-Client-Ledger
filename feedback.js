@@ -28,20 +28,16 @@
       if (!audioContext) audioContext = new AudioContextType();
       if (audioContext.state === 'suspended') audioContext.resume();
       var now = audioContext.currentTime;
-      [520, 660].forEach(function (frequency, index) {
-        var oscillator = audioContext.createOscillator();
-        var gain = audioContext.createGain();
-        var start = now + index * 0.025;
-        oscillator.type = 'sine';
-        oscillator.frequency.setValueAtTime(frequency, start);
-        gain.gain.setValueAtTime(0.0001, start);
-        gain.gain.exponentialRampToValueAtTime(0.012, start + 0.008);
-        gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.065);
-        oscillator.connect(gain);
-        gain.connect(audioContext.destination);
-        oscillator.start(start);
-        oscillator.stop(start + 0.07);
-      });
+      var oscillator = audioContext.createOscillator();
+      var gain = audioContext.createGain();
+      oscillator.type = 'triangle';
+      oscillator.frequency.setValueAtTime(420,now);
+      oscillator.frequency.exponentialRampToValueAtTime(260,now + 0.036);
+      gain.gain.setValueAtTime(0.0001,now);
+      gain.gain.exponentialRampToValueAtTime(0.009,now + 0.004);
+      gain.gain.exponentialRampToValueAtTime(0.0001,now + 0.040);
+      oscillator.connect(gain); gain.connect(audioContext.destination);
+      oscillator.start(now); oscillator.stop(now + 0.044);
     } catch (_) { /* Sound is optional and can be disabled in Feedback. */ }
   }
 
@@ -63,14 +59,15 @@
   var themeButtons = Array.prototype.slice.call(document.querySelectorAll('.theme-opt[data-theme-value]'));
   var themeColorMeta = document.getElementById('themeColorMeta');
   function applyTheme(theme, persist) {
-    var next = theme === 'obsidian' ? 'obsidian' : 'office';
-    if (next === 'office') {
+    var next = ['teal','yellow','workflow','obsidian'].indexOf(theme) >= 0 ? theme : 'teal';
+    document.documentElement.setAttribute('data-ledger-preset',next);
+    if (next !== 'obsidian') {
       document.documentElement.setAttribute('data-ledger-theme', 'office');
     } else {
       document.documentElement.removeAttribute('data-ledger-theme');
     }
     if (themeColorMeta) {
-      themeColorMeta.setAttribute('content', next === 'office' ? '#0C0C0C' : '#121418');
+      themeColorMeta.setAttribute('content', next === 'obsidian' || next === 'workflow' ? '#121418' : '#FFFFFF');
     }
     themeButtons.forEach(function (btn) {
       var active = btn.getAttribute('data-theme-value') === next;
@@ -82,8 +79,8 @@
     }
   }
   if (themeButtons.length) {
-    var savedTheme = 'office';
-    try { savedTheme = localStorage.getItem('brandex-ledger-theme') === 'obsidian' ? 'obsidian' : 'office'; } catch (_) { /* ignore */ }
+    var savedTheme = 'teal';
+    try { var saved=localStorage.getItem('brandex-ledger-theme'); if (['teal','yellow','workflow','obsidian'].indexOf(saved)>=0) savedTheme=saved; } catch (_) { /* ignore */ }
     applyTheme(savedTheme, false);
     themeButtons.forEach(function (btn, index) {
       btn.addEventListener('click', function () {

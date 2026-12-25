@@ -174,3 +174,22 @@ html[data-ledger-theme="office"] .office-badge.declined, html[data-ledger-theme=
     visibility: hidden !important;
   }
 }
+
+@media screen {
+  .dashboard-reminders { margin:18px 0; }
+  .dashboard-reminders[hidden] { display:none!important; }
+  .dashboard-reminders .reminder-header { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; }
+  .dashboard-reminders .reminder-header h2 { margin:2px 0 0; }
+  .reminder-summary { display:flex; gap:10px; flex-wrap:wrap; margin-bottom:12px; }
+  .reminder-summary span { font-family:var(--font-mono); font-size:12px; border:1px solid var(--border); border-radius:4px; padding:7px 10px; }
+  .reminder-summary .reminder-overdue { color:var(--danger); border-color:var(--danger); }
+  .reminder-summary .reminder-today { color:var(--attention,var(--accent3)); border-color:var(--accent3); }
+  .reminder-list { display:grid; gap:7px; }
+  .reminder-row { display:grid; grid-template-columns:minmax(120px, .8fr) minmax(150px, 1.8fr) auto; gap:12px; align-items:center; padding:10px 12px; background:var(--paper-sub); border:1px solid var(--border); border-radius:4px; }
+  .reminder-row .reminder-description { white-space:pre-wrap; overflow-wrap:anywhere; font-size:13px; }
+  .reminder-row .reminder-date { font-family:var(--font-mono); font-size:11px; color:var(--muted); }
+  .reminder-row .reminder-date.overdue { color:var(--danger); }
+  .reminder-row .reminder-account { font-size:14px; overflow-wrap:anywhere; }
+  @media(max-width:760px){ .reminder-row { grid-template-columns:1fr; gap:6px; }.reminder-row button{justify-self:start;} }
+}
+@media print { #dashboardReminders { display:none!important; visibility:hidden!important; } }

@@ -138,14 +138,15 @@
       return;
     }
 
+    const totalsByClient = new Map();
+    activeEntriesList.forEach(e => {
+      if (!totalsByClient.has(e.client_id)) totalsByClient.set(e.client_id, {due:0, rec:0});
+      const total = totalsByClient.get(e.client_id);
+      total.due += Number(e.amount_due || 0);
+      total.rec += Number(e.amount_received || 0);
+    });
     directoryList.innerHTML = filtered.map(c => {
-      let due = 0, rec = 0;
-      activeEntriesList.forEach(e => {
-        if (e.client_id === c.id) {
-          due += Number(e.amount_due || 0);
-          rec += Number(e.amount_received || 0);
-        }
-      });
+      const {due, rec} = totalsByClient.get(c.id) || {due:0, rec:0};
       const bal = Number(c.header_balance || 0) + due - rec;
       const seriesObj = c.series || seriesList.find(s => s.id === c.series_id);
       const seriesCode = seriesObj?.name || seriesObj?.code || '—';
