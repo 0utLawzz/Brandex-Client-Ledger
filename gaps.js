@@ -530,7 +530,9 @@ saveReceiving = async function() {
     if (bankDate && method !== 'Cash') details += ' · Transfer date: ' + bankDate;
     // Transactional server RPC: strictly validates linked_entry_id & client/case ownership.
     // NEVER strips linked_entry_id or retries unallocated on error.
-    const { data, error } = await sb.rpc('ledger_post_receiving', {
+    const receivingEvidence = window._pendingReceivingEvidencePath || null;
+    const receivingRpc = receivingEvidence ? 'ledger_post_receiving_with_evidence' : 'ledger_post_receiving';
+    const { data, error } = await sb.rpc(receivingRpc, {
       p_client_id: clientId,
       p_tm_no: tm || null,
       p_stage: stage,
@@ -540,7 +542,8 @@ saveReceiving = async function() {
       p_details: details,
       p_receipt_no: receiptNo,
       p_linked_entry_id: linked || null,
-      p_request_id: window._receivingRequestId
+      p_request_id: window._receivingRequestId,
+      ...(receivingEvidence ? {p_evidence_path:receivingEvidence} : {})
     });
     if (error) return toast(formatLedgerRpcError(error, 'Payment could not be saved'));
     window._receivingRequestId = null;
