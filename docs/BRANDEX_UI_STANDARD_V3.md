@@ -25,4 +25,4 @@
 - Review in a branch and Vercel preview before live release. Preserve V2.1 archive and exact original assets. No cross-app deployment without separate approval.
 
 ## Theme presets
-Bright Teal (default), Builty Yellow (white/black/electric yellow `#FFEE00`, dark labels on yellow), Brand Purple (`#4B14A3` interface preset, not a final logo-color specification), Maroon (`#7A1F1F`), original Workflow Light and Dark Obsidian. Theme Presets inside Settings stores only the browser preference, not account records. All presets keep the same financial functions and print formatting.
+Original Workflow (default, cream #F0E8D0, panel #FAF6EE, dark header #0C0C0C, orange #C94A00, dark teal #0A6B52 and semantic KPI stripes), Bright Teal, Builty Yellow (white/black/electric yellow `#FFEE00`, dark labels on yellow), Brand Purple (`#441293` interface preset, not a final logo-color specification), Maroon (`#7A1F1F`), original Workflow Light and Dark Obsidian. Theme Presets inside Settings stores only the browser preference, not account records. All presets keep the same financial functions and print formatting.

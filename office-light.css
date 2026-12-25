@@ -1300,8 +1300,32 @@
 }
 
 @media screen {
-  html[data-ledger-theme="office"][data-ledger-preset="purple"] {--accent:#4B14A3;--accent-hover:#3A107F;--accent-soft:#F0E8FA;--action-fill:#4B14A3;--action-hover:#3A107F;}
+  html[data-ledger-theme="office"][data-ledger-preset="purple"] {--accent:#441293;--accent-hover:#370E79;--accent-soft:#F0E8FA;--action-fill:#441293;--action-hover:#370E79;}
   html[data-ledger-theme="office"][data-ledger-preset="maroon"] {--accent:#7A1F1F;--accent-hover:#591717;--accent-soft:#F8E8E8;--action-fill:#7A1F1F;--action-hover:#591717;}
   html[data-ledger-theme="office"][data-ledger-preset="purple"] .dashboard-kpis .sc:nth-child(4),html[data-ledger-theme="office"][data-ledger-preset="maroon"] .dashboard-kpis .sc:nth-child(4){--card-strip:var(--accent);}
   html[data-ledger-theme="office"][data-ledger-preset="purple"] .report-hero-mark,html[data-ledger-theme="office"][data-ledger-preset="purple"] .report-overview,html[data-ledger-theme="office"][data-ledger-preset="maroon"] .report-hero-mark,html[data-ledger-theme="office"][data-ledger-preset="maroon"] .report-overview{border-left-color:var(--accent)!important;}
+}
+
+/* Owner's selected Original Workflow preset: same V3 interactions, exact warm Workflow palette. */
+@media screen {
+  html[data-ledger-theme="office"][data-ledger-preset="original"] {--bg:#F0E8D0;--bg-alt-subtle:#F5EEDC;--bg-alt:#E8DFC7;--panel:#FAF6EE;--paper:#FAF6EE;--paper-sub:#E8DFC7;--card:#FAF6EE;--ink:#0C0C0C;--text:#0C0C0C;--border:#0C0C0C;--accent:#C94A00;--accent-hover:#A83D00;--accent-soft:#FBE8D8;--action-fill:#C94A00;--action-hover:#A83D00;--teal:#0A6B52;--ui-shadow:4px 4px 0 #0C0C0C;--panel-radius:5px;}
+  html[data-ledger-theme="office"][data-ledger-preset="original"] .navbar {background:#0C0C0C!important;color:#fff!important;border-bottom-color:#C94A00!important;}
+  html[data-ledger-theme="office"][data-ledger-preset="original"] .nb-brand-text,html[data-ledger-theme="office"][data-ledger-preset="original"] .nb-brand-sub,html[data-ledger-theme="office"][data-ledger-preset="original"] .nb-stat,html[data-ledger-theme="office"][data-ledger-preset="original"] .nb-stat strong {color:#FAF6EE!important;}
+  html[data-ledger-theme="office"][data-ledger-preset="original"] .nb-nav {background:#191919!important;border-color:#555!important;}
+  html[data-ledger-theme="office"][data-ledger-preset="original"] .ni {color:#FAF6EE!important;}
+  html[data-ledger-theme="office"][data-ledger-preset="original"] .ni:hover {background:#353535!important;color:#fff!important;}
+  html[data-ledger-theme="office"][data-ledger-preset="original"] .ni.active,html[data-ledger-theme="office"][data-ledger-preset="original"] .ni.active:hover {background:#C94A00!important;color:#fff!important;}
+  html[data-ledger-theme="office"][data-ledger-preset="original"] .feedback-settings summary,html[data-ledger-theme="office"][data-ledger-preset="original"] .navbar #signOutButton{background:#191919!important;color:#fff!important;border-color:#555!important;}
+  html[data-ledger-theme="office"][data-ledger-preset="original"] .dashboard-kpis .sc,html[data-ledger-theme="office"][data-ledger-preset="original"] .dashboard-kpis .sc:last-child {background:#FAF6EE!important;border-radius:5px!important;}
+  html[data-ledger-theme="office"][data-ledger-preset="original"] .dashboard-kpis .sc:nth-child(2) {--card-strip:#0A6B52;}
+  html[data-ledger-theme="office"][data-ledger-preset="original"] .dashboard-kpis .sc:nth-child(3) {--card-strip:#C94A00;}
+  html[data-ledger-theme="office"][data-ledger-preset="original"] .dashboard-kpis .sc:nth-child(4) {--card-strip:#0369A1;}
+  html[data-ledger-theme="office"][data-ledger-preset="original"] .dashboard-kpis .sc:nth-child(5) {--card-strip:#D4A800;}
+  html[data-ledger-theme="office"][data-ledger-preset="original"] .btn.ok,html[data-ledger-theme="office"][data-ledger-preset="original"] .client-card .cc-open {background:#0A6B52!important;color:#fff!important;}
+  html[data-ledger-theme="office"][data-ledger-preset="original"] .btn.ok:hover,html[data-ledger-theme="office"][data-ledger-preset="original"] .client-card .cc-open:hover {background:#075540!important;color:#fff!important;}
+  html[data-ledger-theme="office"][data-ledger-preset="original"] .client-card .cc-edit {background:#C94A00!important;color:#fff!important;}
+  html[data-ledger-theme="office"][data-ledger-preset="original"] .col-sidebar,html[data-ledger-theme="office"][data-ledger-preset="original"] .col-workspace,html[data-ledger-theme="office"][data-ledger-preset="original"] .col-details {background:#FAF6EE!important;}
+  html[data-ledger-theme="office"][data-ledger-preset="original"] .client-card-item,html[data-ledger-theme="office"][data-ledger-preset="original"] .client-card-item:hover {background:#FAF6EE!important;}
+  html[data-ledger-theme="office"][data-ledger-preset="original"] .client-card-item.selected,html[data-ledger-theme="office"][data-ledger-preset="original"] .client-card-item.selected:hover {background:#E3F3EE!important;}
+  html[data-ledger-theme="office"][data-ledger-preset="original"] .auth-card,html[data-ledger-theme="office"][data-ledger-preset="original"] .workspace-footer,html[data-ledger-theme="office"][data-ledger-preset="original"] .report-hero-mark,html[data-ledger-theme="office"][data-ledger-preset="original"] .report-overview {border-color:#C94A00!important;}
 }

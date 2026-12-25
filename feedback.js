@@ -59,7 +59,7 @@
   var themeButtons = Array.prototype.slice.call(document.querySelectorAll('.theme-opt[data-theme-value]'));
   var themeColorMeta = document.getElementById('themeColorMeta');
   function applyTheme(theme, persist) {
-    var next = ['teal','yellow','purple','maroon','workflow','obsidian'].indexOf(theme) >= 0 ? theme : 'teal';
+    var next = ['original','teal','yellow','purple','maroon','workflow','obsidian'].indexOf(theme) >= 0 ? theme : 'original';
     document.documentElement.setAttribute('data-ledger-preset',next);
     if (next !== 'obsidian') {
       document.documentElement.setAttribute('data-ledger-theme', 'office');
@@ -67,7 +67,7 @@
       document.documentElement.removeAttribute('data-ledger-theme');
     }
     if (themeColorMeta) {
-      themeColorMeta.setAttribute('content', next === 'obsidian' || next === 'workflow' ? '#121418' : '#FFFFFF');
+      themeColorMeta.setAttribute('content', next === 'obsidian' || next === 'workflow' || next === 'original' ? '#121418' : '#FFFFFF');
     }
     themeButtons.forEach(function (btn) {
       var active = btn.getAttribute('data-theme-value') === next;
@@ -79,8 +79,8 @@
     }
   }
   if (themeButtons.length) {
-    var savedTheme = 'teal';
-    try { var saved=localStorage.getItem('brandex-ledger-theme'); if (['teal','yellow','purple','maroon','workflow','obsidian'].indexOf(saved)>=0) savedTheme=saved; } catch (_) { /* ignore */ }
+    var savedTheme = 'original';
+    try { var saved=localStorage.getItem('brandex-ledger-theme'); if (['original','teal','yellow','purple','maroon','workflow','obsidian'].indexOf(saved)>=0) savedTheme=saved; } catch (_) { /* ignore */ }
     applyTheme(savedTheme, false);
     themeButtons.forEach(function (btn, index) {
       btn.addEventListener('click', function () {
