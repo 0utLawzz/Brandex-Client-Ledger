@@ -1,5 +1,6 @@
 const express = require('express');
 const path = require('path');
+const crypto = require('crypto');
 
 const app = express();
 const PORT = Number(process.env.PORT) || 3000;
@@ -73,6 +74,80 @@ app.get('/runtime-config.js', (req, res) => {
   res.send(`window.__BRANDEX_CONFIG__ = ${JSON.stringify(payload)};\n`);
 });
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function timingSafeBearerMatch(authHeader, expectedToken) {
+  if (!authHeader || !expectedToken) return false;
+  const match = String(authHeader).match(/^Bearer\s+(.+)$/i);
+  if (!match) return false;
+  const providedBuf = Buffer.from(match[1].trim(), 'utf8');
+  const expectedBuf = Buffer.from(String(expectedToken).trim(), 'utf8');
+  if (providedBuf.length !== expectedBuf.length) return false;
+  return crypto.timingSafeEqual(providedBuf, expectedBuf);
+}
+
+app.get('/api/integration/cases/:caseId/financial-summary', async (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  const apiToken = String(process.env.LEDGER_CMS_API_TOKEN || '').trim();
+  const supabaseUrl = safeSupabaseUrl(process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || '');
+  const serviceKey = String(process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
+
+  if (!apiToken || !supabaseUrl || !serviceKey) {
+    return res.status(503).json({ error: 'Integration endpoint is not configured' });
+  }
+  if (!timingSafeBearerMatch(req.headers.authorization, apiToken)) {
+    return res.status(401).json({ error: 'Unauthorized' });
+  }
+
+  const caseId = String(req.params.caseId || '').trim();
+  if (!UUID_RE.test(caseId)) {
+    return res.status(400).json({ error: 'Invalid case identifier format' });
+  }
+
+  try {
+    const rpcRes = await fetch(`${supabaseUrl}/rest/v1/rpc/get_case_financial_summary`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        apikey: serviceKey,
+        Authorization: `Bearer ${serviceKey}`
+      },
+      body: JSON.stringify({ p_case_id: caseId })
+    });
+
+    if (!rpcRes.ok) {
+      return res.status(502).json({ error: 'Financial summary lookup unavailable' });
+    }
+    const data = await rpcRes.json();
+    if (!data || data.linked !== true) {
+      return res.json({
+        source: 'brandex-client-ledger',
+        linked: false,
+        status: 'unknown',
+        charges: null,
+        received: null,
+        due: null,
+        freshness: new Date().toISOString()
+      });
+    }
+    return res.json({
+      source: 'brandex-client-ledger',
+      linked: true,
+      case_id: data.case_id,
+      currency: data.currency || 'PKR',
+      charges: data.charges,
+      received: data.received,
+      due: data.due,
+      status: data.status,
+      entry_count: data.entry_count,
+      freshness: data.freshness
+    });
+  } catch (err) {
+    console.error('Integration summary error:', err && err.message ? err.message : 'Unknown error');
+    return res.status(502).json({ error: 'Financial summary lookup failed' });
+  }
+});
+
 app.use(express.static(ROOT, {
   dotfiles: 'ignore',
   etag: true,
@@ -88,6 +163,11 @@ app.use(express.static(ROOT, {
     }
   }
 }));
+
+app.use('/api', (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  res.status(404).json({ error: 'Not found' });
+});
 
 app.get('*', (req, res) => {
   res.setHeader('Cache-Control', 'no-cache');

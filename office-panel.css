@@ -1,0 +1,206 @@
+/* Office-only private panel (Notes / Reminders, Proposals, Activity Log).
+ * Scoped to screen only — completely hidden from print/PDF statements. */
+.office-panel {
+  margin-top: 12px;
+  border: 1px solid var(--border, rgba(255,255,255,0.12));
+  border-radius: 12px;
+  background: var(--paper, #1A1E24);
+  overflow: hidden;
+}
+.office-panel-head {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border, rgba(255,255,255,0.1));
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.office-only-tag {
+  font-family: 'Space Mono', 'DM Mono', monospace;
+  font-size: 9px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 2px 6px;
+  border: 1px solid var(--accent, #FF4D30);
+  color: var(--accent, #FF4D30);
+  border-radius: 4px;
+  white-space: nowrap;
+}
+.office-tabs {
+  display: flex;
+  gap: 4px;
+  padding: 8px 10px 0;
+  border-bottom: 1px solid var(--border, rgba(255,255,255,0.1));
+}
+.office-tab {
+  background: transparent;
+  border: 1px solid transparent;
+  border-bottom: none;
+  color: var(--muted, #94A3B8);
+  font-family: 'Space Mono', 'DM Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 6px 8px;
+  cursor: pointer;
+  border-radius: 6px 6px 0 0;
+}
+.office-tab.active {
+  color: var(--ink, #F2F4F7);
+  background: var(--paper-sub, #222731);
+  border-color: var(--border, rgba(255,255,255,0.12));
+}
+.office-tab-body {
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 420px;
+  overflow-y: auto;
+}
+.office-form {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-bottom: 10px;
+  border-bottom: 1px dashed var(--border, rgba(255,255,255,0.14));
+}
+.office-form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.office-form .fi,
+.office-form .fsel {
+  font-size: 11px;
+  padding: 6px 8px;
+  text-transform: none;
+}
+.office-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.office-item {
+  border: 1px solid var(--border, rgba(255,255,255,0.1));
+  border-radius: 8px;
+  padding: 8px 10px;
+  background: var(--paper-sub, #222731);
+  font-size: 12px;
+  line-height: 1.4;
+}
+.office-item.done {
+  opacity: 0.62;
+}
+.office-item-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-family: 'Space Mono', 'DM Mono', monospace;
+  font-size: 9.5px;
+  color: var(--muted, #94A3B8);
+  margin-bottom: 4px;
+}
+.office-item-body {
+  color: var(--ink, #F2F4F7);
+  word-break: break-word;
+  white-space: pre-wrap;
+  text-transform: none;
+}
+.office-item-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 6px;
+}
+.office-badge {
+  font-family: 'Space Mono', 'DM Mono', monospace;
+  font-size: 9px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  border: 1px solid var(--border, rgba(255,255,255,0.2));
+  text-transform: uppercase;
+  font-weight: 700;
+}
+.office-badge.paid { border-color: #0F766E; color: #00E6B8; }
+.office-badge.partially_paid { border-color: #D97706; color: #F59E0B; }
+.office-badge.accepted { border-color: #3B82F6; color: #60A5FA; }
+.office-badge.declined,
+.office-badge.cancelled { border-color: #EF4444; color: #F87171; }
+.office-empty {
+  font-size: 11px;
+  color: var(--muted, #94A3B8);
+  padding: 8px 0;
+  text-align: center;
+}
+.office-notice {
+  font-size: 11px;
+  color: var(--muted, #94A3B8);
+  padding: 8px 10px;
+  border: 1px dashed var(--border, rgba(255,255,255,0.2));
+  border-radius: 8px;
+  line-height: 1.45;
+  text-transform: none;
+}
+.office-diff {
+  margin-top: 4px;
+  font-family: 'Space Mono', 'DM Mono', monospace;
+  font-size: 9.5px;
+  color: var(--muted, #94A3B8);
+  text-transform: none;
+  word-break: break-word;
+}
+html[data-ledger-theme="office"] .office-panel {
+  background: #FFFFFF;
+  border-color: #C7D2DF;
+  box-shadow: 0 2px 10px rgba(41,58,80,.08);
+}
+html[data-ledger-theme="office"] .office-panel-head,
+html[data-ledger-theme="office"] .office-tabs {
+  border-color: #C7D2DF;
+}
+html[data-ledger-theme="office"] .office-tab {
+  color: #53657A;
+}
+html[data-ledger-theme="office"] .office-tab.active {
+  color: #293A50;
+  background: #EAF0F5;
+  border-color: #C7D2DF;
+}
+html[data-ledger-theme="office"] .office-item {
+  background: #F5F7FA;
+  border-color: #C7D2DF;
+}
+html[data-ledger-theme="office"] .office-item-body {
+  color: #293A50;
+}
+html[data-ledger-theme="office"] .office-item-meta,
+html[data-ledger-theme="office"] .office-empty,
+html[data-ledger-theme="office"] .office-notice,
+html[data-ledger-theme="office"] .office-diff {
+  color: #53657A;
+}
+html[data-ledger-theme="office"] .office-only-tag {
+  border-color: #C63D33;
+  color: #C63D33;
+  background: #FCECEB;
+}
+html[data-ledger-theme="office"] .office-badge.paid {
+  border-color: #0F766E;
+  color: #0F766E;
+  background: #E7F2EF;
+}
+html[data-ledger-theme="office"] .office-badge.partially_paid {
+  border-color: #805D33;
+  color: #805D33;
+  background: #F5EFE6;
+}
+@media print {
+  .office-panel,
+  #officePanelRoot {
+    display: none !important;
+    visibility: hidden !important;
+  }
+}

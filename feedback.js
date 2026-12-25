@@ -59,4 +59,45 @@
     if (!control || control.disabled || control.closest('.feedback-settings-panel')) return;
     playTap();
   });
+
+  var themeButtons = Array.prototype.slice.call(document.querySelectorAll('.theme-opt[data-theme-value]'));
+  var themeColorMeta = document.getElementById('themeColorMeta');
+  function applyTheme(theme, persist) {
+    var next = theme === 'office' ? 'office' : 'obsidian';
+    if (next === 'office') {
+      document.documentElement.setAttribute('data-ledger-theme', 'office');
+    } else {
+      document.documentElement.removeAttribute('data-ledger-theme');
+    }
+    if (themeColorMeta) {
+      themeColorMeta.setAttribute('content', next === 'office' ? '#293A50' : '#121418');
+    }
+    themeButtons.forEach(function (btn) {
+      var active = btn.getAttribute('data-theme-value') === next;
+      btn.setAttribute('aria-checked', String(active));
+      btn.tabIndex = active ? 0 : -1;
+    });
+    if (persist) {
+      try { localStorage.setItem('brandex-ledger-theme', next); } catch (_) { /* Preference storage is optional. */ }
+    }
+  }
+  if (themeButtons.length) {
+    var savedTheme = 'obsidian';
+    try { savedTheme = localStorage.getItem('brandex-ledger-theme') === 'office' ? 'office' : 'obsidian'; } catch (_) { /* ignore */ }
+    applyTheme(savedTheme, false);
+    themeButtons.forEach(function (btn, index) {
+      btn.addEventListener('click', function () {
+        applyTheme(btn.getAttribute('data-theme-value'), true);
+        if (soundControl.checked) playTap();
+      });
+      btn.addEventListener('keydown', function (event) {
+        if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+        event.preventDefault();
+        var nextIndex = (index + (event.key === 'ArrowRight' ? 1 : themeButtons.length - 1)) % themeButtons.length;
+        var nextBtn = themeButtons[nextIndex];
+        applyTheme(nextBtn.getAttribute('data-theme-value'), true);
+        nextBtn.focus();
+      });
+    });
+  }
 })();

@@ -328,16 +328,16 @@
   };
   window.printCurrentView = function () {
     if (!currentClientId) return toast('Open a client ledger first');
-    var rows = window._ledgerRows || (mem.entries || []).filter(function (e) { return e.client_id === currentClientId; });
+    var rows = window._visibleLedgerRows || window._ledgerRows || (mem.entries || []).filter(function (e) { return e.client_id === currentClientId; });
     if (typeof activeEntries === 'function') rows = activeEntries(rows);
     rows = rows.slice().sort(function (a, b) {
-      return (b.entry_date || '').localeCompare(a.entry_date || '') || (b.created_at || '').localeCompare(a.created_at || '');
+      return String(b.entry_date || '').localeCompare(String(a.entry_date || '')) ||
+        String(b.created_at || '').localeCompare(String(a.created_at || '')) ||
+        String(b.id || '').localeCompare(String(a.id || ''));
     }).slice(0, 6);
+    if (!rows.length) return toast('No active rows in current view to print');
     if (typeof printLedgerA4 === 'function') {
-      var bak = window._ledgerRows;
-      window._ledgerRows = rows;
-      printLedgerA4();
-      window._ledgerRows = bak;
+      printLedgerA4(rows, { scopeLabel: 'Current view (latest ' + rows.length + ' active entries)' });
     }
   };
 
@@ -410,13 +410,14 @@
   function uppercaseEditableText(root) {
     var fields = root.querySelectorAll('input:not([type]), input[type="text"], input[type="search"], input[type="email"], input[type="tel"], input[type="url"], textarea');
     fields.forEach(function (field) {
+      if (field.id === 'authEmail' || field.id === 'authPassword' || field.hasAttribute('data-preserve-case')) return;
       field.value = field.value.toUpperCase();
     });
   }
 
   document.addEventListener('input', function (event) {
     var field = event.target;
-    if (field && (field.id === 'authEmail' || field.id === 'authPassword')) return;
+    if (field && (field.id === 'authEmail' || field.id === 'authPassword' || field.hasAttribute('data-preserve-case'))) return;
     if (field && field.matches && field.matches('input:not([type]), input[type="text"], input[type="search"], input[type="email"], input[type="tel"], input[type="url"], textarea')) {
       var start = field.selectionStart;
       var end = field.selectionEnd;
@@ -663,9 +664,11 @@
   if (typeof openClientLedger === 'function') {
     var openClientLedgerWithCases = openClientLedger;
     openClientLedger = async function (clientId) {
+      if (typeof window.clearSelectedLedgerEntries === 'function') window.clearSelectedLedgerEntries();
       await openClientLedgerWithCases(clientId);
       renderCaseList();
       renderStageOutstanding(window._ledgerRows || []);
+      if (typeof window.refreshOfficePanel === 'function') window.refreshOfficePanel(clientId);
     };
   }
 
@@ -839,9 +842,13 @@
       modal.id = 'modalEntryEdit';
       modal.className = 'mo';
       modal.innerHTML = '<form class="mbox" id="entryEditForm"><div class="mh"><div class="mt">EDIT LEDGER ENTRY</div><button class="mc-btn" type="button" data-close-entry-edit>×</button></div>' +
-        '<div class="mb"><input id="editEntryId" type="hidden"><label class="flbl" for="editEntryDate">DATE</label><input class="fi" id="editEntryDate" type="date" required>' +
+        '<div class="mb"><input id="editEntryId" type="hidden">' +
+        '<p class="form-note" style="margin-bottom:10px;">Authorized role required. Before and after values are saved to the office-only activity history.</p>' +
+        '<label class="flbl" for="editEntryDate">DATE</label><input class="fi" id="editEntryDate" type="date" required>' +
         '<label class="flbl" for="editEntryAmount">AMOUNT</label><input class="fi" id="editEntryAmount" type="number" min="0.01" step="0.01" required>' +
-        '<label class="flbl" for="editEntryDetails">DETAILS</label><input class="fi" id="editEntryDetails" type="text"></div>' +
+        '<label class="flbl" for="editEntryDetails">DETAILS</label><input class="fi" id="editEntryDetails" type="text">' +
+        '<label class="flbl" for="editEntryReason">REASON FOR EDIT *</label><textarea class="fi" id="editEntryReason" data-preserve-case="1" rows="2" required minlength="3" placeholder="Explain why this confirmed entry is being edited"></textarea>' +
+        '</div>' +
         '<div class="mf"><button class="btn" type="button" data-close-entry-edit>CANCEL</button><button class="btn prim" type="submit">SAVE ENTRY</button></div></form>';
       document.body.appendChild(modal);
       modal.addEventListener('click', function (event) {
@@ -853,24 +860,30 @@
         var id = document.getElementById('editEntryId').value;
         var original = (mem.entries || []).find(function (row) { return row.id === id; });
         var amount = Number(document.getElementById('editEntryAmount').value);
-        if (!original || !Number.isFinite(amount) || amount <= 0) return toast('ENTER A VALID AMOUNT');
+        var reason = (document.getElementById('editEntryReason').value || '').trim();
+        if (!original || !Number.isFinite(amount) || amount <= 0) return toast('Enter a valid positive amount');
+        if (reason.length < 3) return toast('Enter a clear reason (at least 3 characters)');
         var submitBtn = modal.querySelector('button[type="submit"]');
         if (submitBtn) submitBtn.disabled = true;
         try {
-          var changes = {
-            entry_date: document.getElementById('editEntryDate').value,
-            details: document.getElementById('editEntryDetails').value.trim().toUpperCase()
-          };
-          changes[original.entry_type === 'charge' ? 'amount_due' : 'amount_received'] = amount;
-          var result = await sb.from('ledger_entries').update(changes).eq('id', id).is('voided_at', null);
-          if (result.error) return toast(result.error.message);
+          var result = await sb.rpc('ledger_update_entry_authorized', {
+            p_entry_id: id,
+            p_entry_date: document.getElementById('editEntryDate').value,
+            p_amount: amount,
+            p_details: document.getElementById('editEntryDetails').value.trim().toUpperCase(),
+            p_reason: reason
+          });
+          if (result.error) {
+            var msg = typeof window.formatLedgerRpcError === 'function' ? window.formatLedgerRpcError(result.error, result.error.message) : result.error.message;
+            return toast(msg);
+          }
           modal.classList.remove('open');
           await loadEntries();
           await loadDashboard();
           if (currentClientId) await openClientLedger(currentClientId);
-          toast('ENTRY UPDATED');
+          toast('Entry updated · recorded in office activity history');
         } catch (err) {
-          toast('ENTRY UPDATE FAILED: ' + (err && err.message ? err.message : 'NETWORK ERROR'));
+          toast('Entry update failed: ' + (err && err.message ? err.message : 'Network error'));
         } finally {
           if (submitBtn) submitBtn.disabled = false;
         }
@@ -880,6 +893,8 @@
     document.getElementById('editEntryDate').value = entry.entry_date || '';
     document.getElementById('editEntryAmount').value = entry.entry_type === 'charge' ? entry.amount_due : entry.amount_received;
     document.getElementById('editEntryDetails').value = entry.details || '';
+    var reasonEl = document.getElementById('editEntryReason');
+    if (reasonEl) reasonEl.value = '';
     modal.classList.add('open');
   }
 
@@ -989,13 +1004,7 @@
           if (wanted === highest && stageState[stage].charged && !confirm('AN ACTIVE CHARGE ALREADY EXISTS FOR ' + stage + '. ADD ANOTHER CHARGE TO THIS STAGE?')) return;
         }
       }
-      var result = await priorSaveCharge.apply(this, arguments);
-      var selectedClass = document.getElementById('chClass').value;
-      if (caseId && selectedClass && sb) {
-        var classUpdate = await sb.from('cases').update({ class_no: Number(selectedClass) }).eq('id', caseId);
-        if (classUpdate.error) toast('CHARGE SAVED; CLASS UPDATE NEEDS DATABASE MIGRATION: ' + classUpdate.error.message);
-      }
-      return result;
+      return await priorSaveCharge.apply(this, arguments);
     };
   }
 
@@ -1012,12 +1021,15 @@
             .select('*, clients(client_code, client_name, email, phone, city, postal_address, series(code,name,prefix)), cases(id, tm_no, folder_no, application_name, class_no, drive_folder_id)')
             .order('entry_date', { ascending: false })
             .order('created_at', { ascending: false })
+            .order('id', { ascending: false })
             .range(entryOffset, entryOffset + pageSize - 1);
           var entryResult = await entryQuery;
           if (entryResult.error && /postal_address|class_no|drive_folder_id|evidence_path|column .* does not exist/i.test(entryResult.error.message || '')) {
             entryResult = await sb.from('ledger_entries')
               .select('*, clients(client_code, client_name, email, phone, city, series(code,name,prefix)), cases(id, tm_no, folder_no, application_name)')
-              .order('entry_date', { ascending: false }).order('created_at', { ascending: false })
+              .order('entry_date', { ascending: false })
+              .order('created_at', { ascending: false })
+              .order('id', { ascending: false })
               .range(entryOffset, entryOffset + pageSize - 1);
           }
           if (entryResult.error) {
@@ -1031,10 +1043,13 @@
           var result = await sb.from('cases')
             .select('id, client_id, tm_no, folder_no, application_name, status, class_no, drive_folder_id')
             .order('created_at', { ascending: false })
+            .order('id', { ascending: false })
             .range(caseOffset, caseOffset + pageSize - 1);
           if (result.error && /class_no|drive_folder_id|column .* does not exist/i.test(result.error.message || '')) {
             result = await sb.from('cases').select('id, client_id, tm_no, folder_no, application_name, status')
-              .order('created_at', { ascending: false }).range(caseOffset, caseOffset + pageSize - 1);
+              .order('created_at', { ascending: false })
+              .order('id', { ascending: false })
+              .range(caseOffset, caseOffset + pageSize - 1);
           }
           if (result.error) {
             toast('CASES COULD NOT BE LOADED: ' + result.error.message);
@@ -1145,35 +1160,58 @@
     if (all) all.checked = document.querySelectorAll('.ledger-entry-check:not(:disabled):not(:checked)').length === 0;
   };
 
+  window.clearSelectedLedgerEntries = function () {
+    selectedLedgerEntries.clear();
+    var all = document.getElementById('selectAllLedgerEntries');
+    if (all) all.checked = false;
+  };
+  window.getSelectedLedgerEntryIds = function () {
+    return Array.from(selectedLedgerEntries);
+  };
+
   window.printSelectedClientEntries = function () {
-    if (!selectedLedgerEntries.size) return toast('SELECT ONE OR MORE ENTRIES TO PRINT');
-    var selected = (window._ledgerRows || []).filter(function (entry) { return selectedLedgerEntries.has(entry.id); });
-    if (!selected.length) return toast('SELECTED ENTRIES ARE NOT IN THIS VIEW');
-    var previous = window._ledgerRows;
-    window._ledgerRows = selected;
-    printLedgerA4();
-    window._ledgerRows = previous;
+    if (!selectedLedgerEntries.size) return toast('Select one or more entries to print');
+    var pool = window._visibleLedgerRows || window._ledgerRows || [];
+    var selected = pool.filter(function (entry) { return selectedLedgerEntries.has(entry.id) && !entry.voided_at; });
+    if (!selected.length) return toast('No active selected entries in this view');
+    printLedgerA4(selected, { scopeLabel: 'Selected rows (' + selected.length + ' active ' + (selected.length === 1 ? 'entry' : 'entries') + ')' });
   };
 
   window.voidSelectedEntries = async function () {
     var ids = Array.from(selectedLedgerEntries);
-    if (!ids.length) return toast('SELECT ONE OR MORE ENTRIES FIRST');
-    if (!confirm('DELETE ' + ids.length + ' SELECTED ENTR' + (ids.length === 1 ? 'Y' : 'IES') + '? THEY WILL BE VOIDED, NOT PERMANENTLY ERASED.')) return;
+    if (!ids.length) return toast('Select one or more entries first');
     if (!sb) return toast('SUPABASE REQUIRED');
-    try {
-      var result = await sb.from('ledger_entries')
-        .update({ voided_at: new Date().toISOString(), void_reason: 'BULK DELETED FROM LEDGER' })
-        .in('id', ids)
-        .is('voided_at', null);
-      if (result.error) return toast(result.error.message.toUpperCase());
-      selectedLedgerEntries.clear();
-      await loadEntries();
-      await loadDashboard();
-      if (currentClientId) await openClientLedger(currentClientId);
-      toast(ids.length + ' ENTR' + (ids.length === 1 ? 'Y VOIDED' : 'IES VOIDED'));
-    } catch (err) {
-      toast('BULK VOID FAILED: ' + (err && err.message ? err.message : 'NETWORK ERROR'));
-    }
+    if (typeof window.openAuthorizedReasonDialog !== 'function') return toast('Authorization dialog unavailable');
+    window.openAuthorizedReasonDialog(
+      'VOID ' + ids.length + ' SELECTED ENTR' + (ids.length === 1 ? 'Y' : 'IES'),
+      'Void Selected',
+      async function (reason) {
+        var voidedCount = 0;
+        for (var i = 0; i < ids.length; i += 1) {
+          var res = await sb.rpc('ledger_void_entry_authorized', {
+            p_entry_id: ids[i],
+            p_reason: reason
+          });
+          if (res.error) {
+            var msg = typeof window.formatLedgerRpcError === 'function' ? window.formatLedgerRpcError(res.error, res.error.message) : res.error.message;
+            toast((voidedCount ? voidedCount + ' voided before error: ' : 'Void failed: ') + msg);
+            if (voidedCount) {
+              await loadEntries();
+              await loadDashboard();
+              if (currentClientId) await openClientLedger(currentClientId);
+            }
+            throw new Error(msg);
+          }
+          voidedCount += 1;
+        }
+        selectedLedgerEntries.clear();
+        await loadEntries();
+        await loadDashboard();
+        if (currentClientId) await openClientLedger(currentClientId);
+        toast(voidedCount + ' entr' + (voidedCount === 1 ? 'y' : 'ies') + ' voided · retained in office activity history');
+        return true;
+      }
+    );
   };
 
   window.openSeriesModal = function () {
@@ -1222,18 +1260,23 @@
     var tbody = document.querySelector('#clientLedgerTable tbody');
     if (!tbody) return;
     var list = (rows || []).slice().sort(function (a, b) {
-      return String(b.entry_date || '').localeCompare(String(a.entry_date || '')) || String(b.created_at || '').localeCompare(String(a.created_at || ''));
+      return String(b.entry_date || '').localeCompare(String(a.entry_date || '')) ||
+        String(b.created_at || '').localeCompare(String(a.created_at || '')) ||
+        String(b.id || '').localeCompare(String(a.id || ''));
     });
+    if (currentViewMode) list = list.slice(0, 6);
+    window._visibleLedgerRows = list;
     tbody.innerHTML = list.map(function (entry) {
       var voided = !!entry.voided_at;
       var tm = entry.cases && (entry.cases.tm_no || entry.cases.folder_no) || '—';
       var app = entry.cases && entry.cases.application_name || '—';
+      var checked = !voided && selectedLedgerEntries.has(entry.id) ? ' checked' : '';
       var actions = voided ? '<span class="case-status">VOIDED</span>' :
         '<button class="btn sm" data-action="edit" data-entry="' + escape(entry.id) + '">EDIT</button> ' +
         '<button class="btn sm del" data-action="void" data-entry="' + escape(entry.id) + '">VOID</button> ' +
         '<button class="btn sm" data-action="print" data-entry="' + escape(entry.id) + '">PRINT</button>';
       return '<tr class="' + escape(entry.entry_type) + '-row"' + (voided ? ' style="opacity:.45;text-decoration:line-through;"' : '') + '>' +
-        '<td><input class="ledger-entry-check" type="checkbox" aria-label="Select ' + escape(entry.entry_date || '') + ' ' + escape(entry.entry_type) + ' entry" value="' + escape(entry.id) + '"' + (voided ? ' disabled' : '') + ' onchange="toggleLedgerEntrySelection(this.value,this.checked)"></td>' +
+        '<td><input class="ledger-entry-check" type="checkbox" aria-label="Select ' + escape(entry.entry_date || '') + ' ' + escape(entry.entry_type) + ' entry" value="' + escape(entry.id) + '"' + (voided ? ' disabled' : checked) + ' onchange="toggleLedgerEntrySelection(this.value,this.checked)"></td>' +
         '<td class="date-cell">' + escape(entry.entry_date || '') + '</td>' +
         '<td><span class="entry-kind ' + escape(entry.entry_type) + '">' + (voided ? 'VOID · ' : '') + (entry.entry_type === 'receiving' ? 'PAYMENT' : 'CHARGE') + '</span></td>' +
         '<td>' + stageBadge(entry.stage) + '</td><td class="folder-no"><strong>' + escape(tm) + '</strong></td>' +
@@ -1243,6 +1286,11 @@
         '<td class="no-print">' + actions + '</td></tr>';
     }).join('');
     if (!list.length) tbody.innerHTML = '<tr><td colspan="10" class="empty">NO ENTRIES MATCH THESE FILTERS</td></tr>';
+    var all = document.getElementById('selectAllLedgerEntries');
+    if (all) {
+      var boxes = document.querySelectorAll('.ledger-entry-check:not(:disabled)');
+      all.checked = boxes.length > 0 && Array.prototype.every.call(boxes, function (b) { return b.checked; });
+    }
   };
 
   var selectAll = document.getElementById('selectAllLedgerEntries');
@@ -1255,7 +1303,7 @@
 
   document.addEventListener('input', function (event) {
     var field = event.target;
-    if (field && (field.id === 'authEmail' || field.id === 'authPassword')) return;
+    if (field && (field.id === 'authEmail' || field.id === 'authPassword' || field.hasAttribute('data-preserve-case'))) return;
     if (!field || !/^(INPUT|TEXTAREA)$/.test(field.tagName) || /^(password|date|number)$/i.test(field.type || '')) return;
     var start = field.selectionStart, end = field.selectionEnd;
     field.value = field.value.toUpperCase();

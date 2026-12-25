@@ -1,0 +1,1152 @@
+/* ==========================================================================
+   BRANDEX LAW ASSOCIATE — OFFICE LIGHT THEME (CMS-INSPIRED)
+   Screen-only additive theme scoped to html[data-ledger-theme="office"].
+   Dark Obsidian (Variation 2) remains the default when unset.
+   @media print rules are deliberately excluded so print templates stay intact.
+   ========================================================================== */
+@media screen {
+  html[data-ledger-theme="office"] {
+    --bg: #F5F7FA;
+    --bg-alt: #EAF0F5;
+    --panel: #FFFFFF;
+    --paper: #FFFFFF;
+    --paper-sub: #EAF0F5;
+    --ink: #293A50;
+    --text: #293A50;
+    --black: #293A50;
+    --navy-secondary: #344C68;
+    --muted: #53657A;
+    --border: #C7D2DF;
+    --border-strong: #9FB0C4;
+    --bar-bg: #293A50;
+
+    --accent: #C63D33;
+    --accent-hover: #A82F28;
+    --accent-soft: #FCECEB;
+    --danger: #C63D33;
+
+    --teal: #0F766E;
+    --teal-hover: #115E59;
+    --teal-soft: #E7F2EF;
+    --accent2: #0F766E;
+    --accent4: #0F766E;
+
+    --attention: #805D33;
+    --attention-soft: #F5EFE6;
+    --accent3: #805D33;
+
+    --info: #255E8A;
+    --info-soft: #EBF2F8;
+
+    --card: #FFFFFF;
+    --panel-radius: 12px;
+    --control-radius: 8px;
+    --ui-line: 1px solid #C7D2DF;
+    --ui-shadow: 0 2px 10px rgba(41, 58, 80, 0.08);
+    --ui-shadow-hover: 0 6px 18px rgba(41, 58, 80, 0.12);
+
+    --font-display: 'Inter', 'Manrope', -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-body: 'Inter', 'Manrope', -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-mono: 'Space Mono', 'DM Mono', monospace;
+  }
+
+  html[data-ledger-theme="office"],
+  html[data-ledger-theme="office"] body {
+    background-color: var(--bg) !important;
+    color: var(--ink) !important;
+    font-family: var(--font-body) !important;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  html[data-ledger-theme="office"] ::selection {
+    background: var(--accent);
+    color: #FFFFFF;
+  }
+
+  html[data-ledger-theme="office"] ::-webkit-scrollbar-track {
+    background: var(--bg);
+  }
+  html[data-ledger-theme="office"] ::-webkit-scrollbar-thumb {
+    background: var(--border-strong);
+    border-radius: 4px;
+  }
+  html[data-ledger-theme="office"] ::-webkit-scrollbar-thumb:hover {
+    background: var(--navy-secondary);
+  }
+
+  /* ------------------------------------------------------------------------
+     TOP BAR — Dark navy strip with thin coral bottom line, original logo
+     ------------------------------------------------------------------------ */
+  html[data-ledger-theme="office"] .navbar {
+    background: #293A50 !important;
+    color: #FFFFFF !important;
+    border-bottom: 3px solid #C63D33 !important;
+    box-shadow: 0 2px 10px rgba(41, 58, 80, 0.14) !important;
+  }
+
+  html[data-ledger-theme="office"] .nb-logo {
+    border: 1px solid rgba(255, 255, 255, 0.25) !important;
+    background: #FFFFFF !important;
+  }
+
+  html[data-ledger-theme="office"] .nb-brand-text {
+    font-family: var(--font-display) !important;
+    font-weight: 700 !important;
+    font-size: 18px !important;
+    letter-spacing: 0.04em !important;
+    color: #FFFFFF !important;
+  }
+
+  html[data-ledger-theme="office"] .nb-brand-sub {
+    color: #D9E2EC !important;
+    letter-spacing: 0.12em !important;
+  }
+
+  html[data-ledger-theme="office"] .nb-nav {
+    background: rgba(255, 255, 255, 0.08) !important;
+    border: 1px solid rgba(255, 255, 255, 0.14) !important;
+    border-radius: var(--control-radius) !important;
+  }
+
+  html[data-ledger-theme="office"] .ni {
+    border-radius: 6px !important;
+    color: #D9E2EC !important;
+    font-family: var(--font-mono) !important;
+    transition: background-color 160ms ease, color 160ms ease !important;
+  }
+
+  html[data-ledger-theme="office"] .ni:hover {
+    background: rgba(255, 255, 255, 0.14) !important;
+    color: #FFFFFF !important;
+  }
+
+  html[data-ledger-theme="office"] .ni.active {
+    background: #C63D33 !important;
+    color: #FFFFFF !important;
+    font-weight: 700 !important;
+  }
+
+  html[data-ledger-theme="office"] .nb-stat {
+    color: #CBD5E1 !important;
+  }
+
+  html[data-ledger-theme="office"] .nb-stat strong {
+    color: #FFFFFF !important;
+  }
+
+  html[data-ledger-theme="office"] .nb-stat:nth-child(2) strong {
+    color: #FCA5A5 !important;
+  }
+
+  html[data-ledger-theme="office"] .feedback-settings summary {
+    border: 1px solid rgba(255, 255, 255, 0.28) !important;
+    border-radius: var(--control-radius) !important;
+    color: #FFFFFF !important;
+    background: rgba(255, 255, 255, 0.06) !important;
+    transition: background-color 160ms ease, border-color 160ms ease;
+  }
+
+  html[data-ledger-theme="office"] .feedback-settings summary:hover,
+  html[data-ledger-theme="office"] .feedback-settings[open] summary {
+    background: #344C68 !important;
+    border-color: rgba(255, 255, 255, 0.45) !important;
+  }
+
+  html[data-ledger-theme="office"] .navbar #signOutButton {
+    background: rgba(255, 255, 255, 0.1) !important;
+    border: 1px solid rgba(255, 255, 255, 0.28) !important;
+    color: #FFFFFF !important;
+  }
+
+  html[data-ledger-theme="office"] .navbar #signOutButton:hover {
+    background: #C63D33 !important;
+    border-color: #C63D33 !important;
+    color: #FFFFFF !important;
+  }
+
+  html[data-ledger-theme="office"] .feedback-settings-panel {
+    background: #FFFFFF !important;
+    border: 1px solid var(--border) !important;
+    border-radius: 10px !important;
+    color: var(--ink) !important;
+    box-shadow: 0 10px 28px rgba(41, 58, 80, 0.16) !important;
+  }
+
+  html[data-ledger-theme="office"] .feedback-settings-panel input {
+    accent-color: var(--teal);
+  }
+
+  /* ------------------------------------------------------------------------
+     HEADINGS & TYPOGRAPHY
+     ------------------------------------------------------------------------ */
+  html[data-ledger-theme="office"] .ph {
+    border-bottom: 1px solid var(--border) !important;
+  }
+
+  html[data-ledger-theme="office"] .page-kicker {
+    color: var(--accent) !important;
+    font-family: var(--font-mono) !important;
+  }
+
+  html[data-ledger-theme="office"] .ph-title,
+  html[data-ledger-theme="office"] .section-heading h2,
+  html[data-ledger-theme="office"] .chart-title,
+  html[data-ledger-theme="office"] .filter-intro h2,
+  html[data-ledger-theme="office"] .detail-title,
+  html[data-ledger-theme="office"] .auth-card h1 {
+    font-family: var(--font-display) !important;
+    color: var(--ink) !important;
+    font-weight: 700 !important;
+    letter-spacing: -0.02em !important;
+    text-transform: none !important;
+  }
+
+  html[data-ledger-theme="office"] .ph-title {
+    font-size: clamp(28px, 2.8vw, 36px) !important;
+    line-height: 1.12 !important;
+  }
+
+  html[data-ledger-theme="office"] .section-heading h2,
+  html[data-ledger-theme="office"] .chart-title,
+  html[data-ledger-theme="office"] .detail-title {
+    font-size: 18px !important;
+  }
+
+  html[data-ledger-theme="office"] .ph-sub,
+  html[data-ledger-theme="office"] .section-heading p,
+  html[data-ledger-theme="office"] .table-note {
+    color: var(--muted) !important;
+  }
+
+  /* ------------------------------------------------------------------------
+     BUTTONS & FORM CONTROLS (8px radius, crisp borders, ~160ms transitions)
+     ------------------------------------------------------------------------ */
+  html[data-ledger-theme="office"] .btn {
+    border-radius: var(--control-radius) !important;
+    background: #FFFFFF !important;
+    border: 1px solid var(--border-strong) !important;
+    color: var(--ink) !important;
+    font-family: var(--font-mono) !important;
+    font-weight: 700 !important;
+    box-shadow: 0 1px 2px rgba(41, 58, 80, 0.06) !important;
+    transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease, box-shadow 160ms ease, transform 150ms ease !important;
+  }
+
+  html[data-ledger-theme="office"] .btn:hover {
+    background: var(--bg-alt) !important;
+    border-color: var(--navy-secondary) !important;
+    color: var(--ink) !important;
+    box-shadow: 0 2px 6px rgba(41, 58, 80, 0.1) !important;
+    transform: translateY(-1px) !important;
+  }
+
+  html[data-ledger-theme="office"] .btn:active {
+    transform: translateY(0) !important;
+  }
+
+  html[data-ledger-theme="office"] .btn:disabled {
+    opacity: 0.58 !important;
+    cursor: not-allowed !important;
+    transform: none !important;
+  }
+
+  html[data-ledger-theme="office"] .btn.prim {
+    background: var(--accent) !important;
+    border-color: var(--accent) !important;
+    color: #FFFFFF !important;
+  }
+
+  html[data-ledger-theme="office"] .btn.prim:hover {
+    background: var(--accent-hover) !important;
+    border-color: var(--accent-hover) !important;
+    color: #FFFFFF !important;
+  }
+
+  html[data-ledger-theme="office"] .btn.ok {
+    background: var(--teal) !important;
+    border-color: var(--teal) !important;
+    color: #FFFFFF !important;
+  }
+
+  html[data-ledger-theme="office"] .btn.ok:hover {
+    background: var(--teal-hover) !important;
+    border-color: var(--teal-hover) !important;
+    color: #FFFFFF !important;
+  }
+
+  html[data-ledger-theme="office"] .btn.del {
+    background: var(--accent-soft) !important;
+    border-color: rgba(198, 61, 51, 0.45) !important;
+    color: var(--accent) !important;
+  }
+
+  html[data-ledger-theme="office"] .btn.del:hover {
+    background: #F9D8D5 !important;
+    border-color: var(--accent) !important;
+    color: var(--accent-hover) !important;
+  }
+
+  html[data-ledger-theme="office"] .btn.sm {
+    border-radius: 6px !important;
+  }
+
+  html[data-ledger-theme="office"] body .fi,
+  html[data-ledger-theme="office"] body .fsel,
+  html[data-ledger-theme="office"] body textarea.fi {
+    background: #FFFFFF !important;
+    border: 1px solid var(--border-strong) !important;
+    border-radius: var(--control-radius) !important;
+    color: var(--ink) !important;
+    font-family: var(--font-body) !important;
+    transition: border-color 160ms ease, box-shadow 160ms ease !important;
+  }
+
+  html[data-ledger-theme="office"] body .fsel option {
+    background: #FFFFFF;
+    color: var(--ink);
+  }
+
+  html[data-ledger-theme="office"] body .fi::placeholder {
+    color: var(--muted) !important;
+  }
+
+  html[data-ledger-theme="office"] body .fi:focus,
+  html[data-ledger-theme="office"] body .fsel:focus,
+  html[data-ledger-theme="office"] body textarea.fi:focus {
+    border-color: var(--navy-secondary) !important;
+    box-shadow: 0 0 0 3px rgba(52, 76, 104, 0.16) !important;
+    outline: none !important;
+  }
+
+  html[data-ledger-theme="office"] .btn:focus-visible,
+  html[data-ledger-theme="office"] .ni:focus-visible,
+  html[data-ledger-theme="office"] .mc-btn:focus-visible,
+  html[data-ledger-theme="office"] summary:focus-visible,
+  html[data-ledger-theme="office"] .client-card-item:focus-visible,
+  html[data-ledger-theme="office"] input[type="checkbox"]:focus-visible {
+    outline: 2px solid var(--accent) !important;
+    outline-offset: 2px !important;
+  }
+
+  html[data-ledger-theme="office"] .flbl {
+    color: var(--muted) !important;
+    font-family: var(--font-mono) !important;
+  }
+
+  /* ------------------------------------------------------------------------
+     SURFACES, CARDS & KPI BAND (12px corners, subtle 1px border & CMS shadow)
+     ------------------------------------------------------------------------ */
+  html[data-ledger-theme="office"] .sc,
+  html[data-ledger-theme="office"] .client-card,
+  html[data-ledger-theme="office"] .ledger-page,
+  html[data-ledger-theme="office"] .chart-card,
+  html[data-ledger-theme="office"] .filter-panel,
+  html[data-ledger-theme="office"] .mbox,
+  html[data-ledger-theme="office"] .auth-card,
+  html[data-ledger-theme="office"] .case-list-panel,
+  html[data-ledger-theme="office"] .report-builder,
+  html[data-ledger-theme="office"] .report-group,
+  html[data-ledger-theme="office"] .report-empty-state,
+  html[data-ledger-theme="office"] .remittance-card {
+    background: var(--paper) !important;
+    border: var(--ui-line) !important;
+    border-radius: var(--panel-radius) !important;
+    box-shadow: var(--ui-shadow) !important;
+    color: var(--ink) !important;
+  }
+
+  html[data-ledger-theme="office"] .ledger-page {
+    overflow: hidden;
+  }
+
+  html[data-ledger-theme="office"] .dashboard-kpis {
+    background: var(--paper) !important;
+    border: var(--ui-line) !important;
+    border-radius: var(--panel-radius) !important;
+    box-shadow: var(--ui-shadow) !important;
+  }
+
+  html[data-ledger-theme="office"] .dashboard-kpis .sc {
+    background: transparent !important;
+    border: 0 !important;
+    border-right: 1px solid var(--border) !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+  }
+
+  html[data-ledger-theme="office"] .dashboard-kpis .sc:last-child {
+    border-right: 0 !important;
+  }
+
+  html[data-ledger-theme="office"] .sc-val {
+    color: var(--ink) !important;
+    font-family: var(--font-mono) !important;
+    font-variant-numeric: tabular-nums !important;
+  }
+
+  html[data-ledger-theme="office"] .sc.g .sc-val {
+    color: var(--teal) !important;
+  }
+
+  html[data-ledger-theme="office"] .sc.y .sc-val {
+    color: var(--accent) !important;
+  }
+
+  html[data-ledger-theme="office"] .sc.t .sc-val {
+    color: var(--navy-secondary) !important;
+  }
+
+  html[data-ledger-theme="office"] .dashboard-charts .chart-card {
+    background: var(--paper) !important;
+    border: var(--ui-line) !important;
+    color: var(--ink) !important;
+  }
+
+  html[data-ledger-theme="office"] .dashboard-charts .chart-title {
+    color: var(--ink) !important;
+  }
+
+  html[data-ledger-theme="office"] .dashboard-charts .chart-legend,
+  html[data-ledger-theme="office"] .dashboard-charts .chart-month,
+  html[data-ledger-theme="office"] .dashboard-charts .chart-empty {
+    color: var(--muted) !important;
+  }
+
+  html[data-ledger-theme="office"] .dashboard-charts .chart-bars {
+    border-bottom: 1px solid var(--border-strong) !important;
+  }
+
+  html[data-ledger-theme="office"] .chart-swatch.charge,
+  html[data-ledger-theme="office"] .chart-bar.charge {
+    background: var(--accent) !important;
+  }
+
+  html[data-ledger-theme="office"] .chart-swatch.receiving,
+  html[data-ledger-theme="office"] .chart-bar.receiving {
+    background: var(--teal) !important;
+  }
+
+  html[data-ledger-theme="office"] .remittance-card p {
+    color: var(--muted) !important;
+  }
+
+  /* ------------------------------------------------------------------------
+     TABLES — Crisp navy headers, alternating rows, right-aligned tabular money
+     ------------------------------------------------------------------------ */
+  html[data-ledger-theme="office"] .ledger-header {
+    background: var(--bg-alt) !important;
+    border-bottom: 1px solid var(--border) !important;
+  }
+
+  html[data-ledger-theme="office"] .main .lt th,
+  html[data-ledger-theme="office"] #reportOutput table.report-screen-table th {
+    background: #293A50 !important;
+    color: #FFFFFF !important;
+    border-bottom: 2px solid #C63D33 !important;
+    font-family: var(--font-mono) !important;
+    font-size: 10px !important;
+    letter-spacing: 0.08em !important;
+  }
+
+  html[data-ledger-theme="office"] .main .lt td,
+  html[data-ledger-theme="office"] #clientLedgerTable td,
+  html[data-ledger-theme="office"] #reportOutput table.report-screen-table td {
+    background: #FFFFFF !important;
+    color: var(--ink) !important;
+    border-bottom: 1px solid var(--border) !important;
+  }
+
+  html[data-ledger-theme="office"] .main .lt tbody tr:nth-child(even) td,
+  html[data-ledger-theme="office"] #reportOutput table.report-screen-table tbody tr:nth-child(even) td {
+    background: #F5F7FA !important;
+  }
+
+  html[data-ledger-theme="office"] .main .lt tbody tr.charge-row td {
+    background: rgba(198, 61, 51, 0.025) !important;
+  }
+
+  html[data-ledger-theme="office"] .main .lt tbody tr.receiving-row td {
+    background: rgba(15, 118, 110, 0.025) !important;
+  }
+
+  html[data-ledger-theme="office"] .main .lt tbody tr:hover td,
+  html[data-ledger-theme="office"] #reportOutput table.report-screen-table tbody tr:hover td {
+    background: var(--bg-alt) !important;
+  }
+
+  html[data-ledger-theme="office"] #clientLedgerTable tr:has(.ledger-entry-check:checked) td {
+    background: var(--accent-soft) !important;
+  }
+
+  html[data-ledger-theme="office"] .amt-due {
+    color: var(--accent) !important;
+    text-align: right;
+    font-family: var(--font-mono) !important;
+    font-variant-numeric: tabular-nums !important;
+  }
+
+  html[data-ledger-theme="office"] .amt-rec {
+    color: var(--teal) !important;
+    text-align: right;
+    font-family: var(--font-mono) !important;
+    font-variant-numeric: tabular-nums !important;
+  }
+
+  html[data-ledger-theme="office"] .date-cell {
+    color: var(--muted) !important;
+    font-family: var(--font-mono) !important;
+  }
+
+  /* ------------------------------------------------------------------------
+     STAGE & STATUS BADGES (color + readable label)
+     ------------------------------------------------------------------------ */
+  html[data-ledger-theme="office"] .stage-b,
+  html[data-ledger-theme="office"] .case-status,
+  html[data-ledger-theme="office"] .entry-kind {
+    border-radius: 6px !important;
+    border-style: solid !important;
+    border-width: 1px !important;
+    font-family: var(--font-mono) !important;
+  }
+
+  html[data-ledger-theme="office"] .stage-b.s1 {
+    background: var(--attention-soft) !important;
+    color: var(--attention) !important;
+    border-color: rgba(128, 93, 51, 0.45) !important;
+  }
+
+  html[data-ledger-theme="office"] .stage-b.s2 {
+    background: var(--teal-soft) !important;
+    color: var(--teal) !important;
+    border-color: rgba(15, 118, 110, 0.45) !important;
+  }
+
+  html[data-ledger-theme="office"] .stage-b.s3 {
+    background: var(--info-soft) !important;
+    color: var(--info) !important;
+    border-color: rgba(37, 94, 138, 0.45) !important;
+  }
+
+  html[data-ledger-theme="office"] .stage-b.s4 {
+    background: var(--accent-soft) !important;
+    color: var(--accent) !important;
+    border-color: rgba(198, 61, 51, 0.45) !important;
+  }
+
+  html[data-ledger-theme="office"] .case-status.cleared,
+  html[data-ledger-theme="office"] .entry-kind.receiving {
+    background: var(--teal-soft) !important;
+    color: var(--teal) !important;
+    border-color: rgba(15, 118, 110, 0.45) !important;
+  }
+
+  html[data-ledger-theme="office"] .case-status.outstanding,
+  html[data-ledger-theme="office"] .entry-kind.charge {
+    background: var(--accent-soft) !important;
+    color: var(--accent) !important;
+    border-color: rgba(198, 61, 51, 0.45) !important;
+  }
+
+  html[data-ledger-theme="office"] .case-complete-label {
+    background: var(--teal) !important;
+    color: #FFFFFF !important;
+    border-radius: 5px;
+  }
+
+  html[data-ledger-theme="office"] .evidence-thumb {
+    border: 1px solid var(--border-strong);
+    border-radius: 6px;
+    background: #FFFFFF;
+  }
+
+  /* ------------------------------------------------------------------------
+     CLIENTS DIRECTORY
+     ------------------------------------------------------------------------ */
+  html[data-ledger-theme="office"] .show-inactive-control {
+    color: var(--muted) !important;
+  }
+
+  html[data-ledger-theme="office"] .series-banner {
+    background: var(--bar-bg) !important;
+    color: #FFFFFF !important;
+    border: 1px solid var(--bar-bg) !important;
+    border-radius: var(--control-radius) !important;
+  }
+
+  html[data-ledger-theme="office"] .series-heading-copy strong {
+    color: var(--ink) !important;
+  }
+
+  html[data-ledger-theme="office"] .series-heading-copy span {
+    color: var(--muted) !important;
+  }
+
+  html[data-ledger-theme="office"] .series-heading-rule {
+    background: var(--border-strong) !important;
+  }
+
+  html[data-ledger-theme="office"] .client-card {
+    transition: transform 160ms ease, border-color 160ms ease, box-shadow 160ms ease !important;
+  }
+
+  html[data-ledger-theme="office"] .client-card:hover {
+    background: #FFFFFF !important;
+    border-color: var(--navy-secondary) !important;
+    box-shadow: var(--ui-shadow-hover) !important;
+    transform: translateY(-2px) !important;
+  }
+
+  html[data-ledger-theme="office"] .client-card .cc-no,
+  html[data-ledger-theme="office"] .client-card .cc-code {
+    background: transparent !important;
+    color: var(--accent) !important;
+    border: 0 !important;
+  }
+
+  html[data-ledger-theme="office"] .client-card .cc-series {
+    background: var(--bg-alt) !important;
+    border: 1px solid var(--border) !important;
+    color: var(--navy-secondary) !important;
+    border-radius: 6px !important;
+  }
+
+  html[data-ledger-theme="office"] .client-card .cc-name {
+    font-family: var(--font-display) !important;
+    font-weight: 700 !important;
+    text-transform: none !important;
+    letter-spacing: -0.01em !important;
+    color: var(--ink) !important;
+  }
+
+  html[data-ledger-theme="office"] .cc-contact {
+    border-top: 1px solid var(--border) !important;
+  }
+
+  html[data-ledger-theme="office"] .cc-row dd {
+    color: var(--ink) !important;
+  }
+
+  html[data-ledger-theme="office"] .cc-balance {
+    background: var(--bg) !important;
+    border: 1px solid var(--border) !important;
+    border-left: 3px solid var(--navy-secondary) !important;
+    border-radius: var(--control-radius) !important;
+  }
+
+  html[data-ledger-theme="office"] .cc-balance.neg {
+    border-left-color: var(--accent) !important;
+    background: var(--accent-soft) !important;
+  }
+
+  html[data-ledger-theme="office"] .cc-balance.pos {
+    border-left-color: var(--teal) !important;
+    background: var(--teal-soft) !important;
+  }
+
+  html[data-ledger-theme="office"] .client-card .cc-bal {
+    color: var(--ink) !important;
+  }
+  html[data-ledger-theme="office"] .cc-balance.neg .cc-bal {
+    color: var(--accent) !important;
+  }
+  html[data-ledger-theme="office"] .cc-balance.pos .cc-bal {
+    color: var(--teal) !important;
+  }
+
+  html[data-ledger-theme="office"] .client-card .cc-edit,
+  html[data-ledger-theme="office"] .client-card .cc-delete,
+  html[data-ledger-theme="office"] .client-card .cc-restore {
+    border-color: var(--border-strong) !important;
+  }
+
+  html[data-ledger-theme="office"] .cc-inactive {
+    background: var(--accent-soft) !important;
+    color: var(--accent) !important;
+    border-color: var(--accent) !important;
+  }
+
+  /* ------------------------------------------------------------------------
+     3-PANE CLIENT LEDGER WORKSPACE (#page-ledger)
+     ------------------------------------------------------------------------ */
+  html[data-ledger-theme="office"] .ledger-shell {
+    background: var(--bg) !important;
+  }
+
+  html[data-ledger-theme="office"] .col-sidebar {
+    background: var(--paper) !important;
+    border-right: 1px solid var(--border) !important;
+  }
+
+  html[data-ledger-theme="office"] .section-meta-hdr {
+    background: var(--bg-alt) !important;
+    border-bottom: 1px solid var(--border) !important;
+  }
+
+  html[data-ledger-theme="office"] .meta-label {
+    color: var(--muted) !important;
+  }
+
+  html[data-ledger-theme="office"] .col-sidebar .search-box {
+    border-bottom: 1px solid var(--border) !important;
+  }
+
+  html[data-ledger-theme="office"] .client-card-item {
+    border-bottom: 1px solid var(--border) !important;
+    color: var(--ink) !important;
+    transition: background-color 150ms ease, border-color 150ms ease !important;
+  }
+
+  html[data-ledger-theme="office"] .client-card-item:hover {
+    background: var(--bg) !important;
+  }
+
+  html[data-ledger-theme="office"] .client-card-item.selected {
+    background: var(--bg-alt) !important;
+    border-left-color: var(--accent) !important;
+  }
+
+  html[data-ledger-theme="office"] .c-code {
+    color: var(--accent) !important;
+  }
+
+  html[data-ledger-theme="office"] .c-series-tag {
+    background: var(--bg-alt) !important;
+    border: 1px solid var(--border) !important;
+    color: var(--navy-secondary) !important;
+    border-radius: 5px !important;
+  }
+
+  html[data-ledger-theme="office"] .c-name {
+    font-family: var(--font-display) !important;
+    font-weight: 700 !important;
+    text-transform: none !important;
+    color: var(--ink) !important;
+  }
+
+  html[data-ledger-theme="office"] .c-bal-val {
+    color: var(--accent) !important;
+  }
+  html[data-ledger-theme="office"] .c-bal-val.paid {
+    color: var(--teal) !important;
+  }
+
+  html[data-ledger-theme="office"] .col-workspace {
+    background: var(--bg) !important;
+  }
+
+  html[data-ledger-theme="office"] .ph.ledger-hero {
+    background: var(--paper) !important;
+    border-bottom: 1px solid var(--border) !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+  }
+
+  html[data-ledger-theme="office"] #ledgerTitle {
+    background: var(--bg-alt) !important;
+    color: var(--ink) !important;
+    border: 1px solid var(--border-strong) !important;
+    border-left: 3px solid var(--accent) !important;
+    border-radius: 6px !important;
+  }
+
+  html[data-ledger-theme="office"] .ledger-client-name {
+    font-family: var(--font-display) !important;
+    font-weight: 700 !important;
+    text-transform: none !important;
+    color: var(--ink) !important;
+  }
+
+  html[data-ledger-theme="office"] .ledger-balance {
+    background: var(--bg) !important;
+    border: 1px solid var(--border) !important;
+    border-left: 3px solid var(--accent) !important;
+    border-radius: var(--control-radius) !important;
+  }
+
+  html[data-ledger-theme="office"] .ledger-balance.pos {
+    border-left-color: var(--teal) !important;
+    background: var(--teal-soft) !important;
+  }
+
+  html[data-ledger-theme="office"] #ledgerSub .ledger-balance strong {
+    color: var(--accent) !important;
+  }
+
+  html[data-ledger-theme="office"] #ledgerSub .ledger-balance.pos strong {
+    color: var(--teal) !important;
+  }
+
+  html[data-ledger-theme="office"] .ledger-summary {
+    background: var(--bg) !important;
+    border: 1px solid var(--border) !important;
+    border-radius: var(--control-radius) !important;
+  }
+
+  html[data-ledger-theme="office"] .ledger-summary > div {
+    border-right: 1px solid var(--border) !important;
+  }
+
+  html[data-ledger-theme="office"] .ledger-summary dd,
+  html[data-ledger-theme="office"] .ledger-summary > div:first-child dd {
+    color: var(--ink) !important;
+  }
+
+  html[data-ledger-theme="office"] .lh-actions {
+    background: var(--bg-alt) !important;
+    border-bottom: 1px solid var(--border) !important;
+  }
+
+  html[data-ledger-theme="office"] .col-workspace > .ledger-page {
+    background: var(--bg) !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+  }
+
+  html[data-ledger-theme="office"] .col-workspace > .ledger-page .ledger-header {
+    background: var(--bg) !important;
+    border-bottom: 1px solid var(--border) !important;
+  }
+
+  html[data-ledger-theme="office"] .entry-filters {
+    background: var(--paper) !important;
+    border: var(--ui-line) !important;
+    border-radius: var(--panel-radius) !important;
+    box-shadow: var(--ui-shadow) !important;
+  }
+
+  html[data-ledger-theme="office"] .ledger-refresh-bar {
+    border-bottom: 1px solid var(--border) !important;
+  }
+
+  html[data-ledger-theme="office"] .col-details {
+    background: var(--paper) !important;
+    border-left: 1px solid var(--border) !important;
+  }
+
+  html[data-ledger-theme="office"] .col-details .case-list-panel {
+    background: transparent !important;
+    border: 0 !important;
+    border-bottom: 1px solid var(--border) !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+  }
+
+  html[data-ledger-theme="office"] .col-details .case-list-header {
+    border-bottom: 1px solid var(--border) !important;
+  }
+
+  html[data-ledger-theme="office"] .col-details .case-list-table tbody tr {
+    background: var(--bg) !important;
+    border: 1px solid var(--border) !important;
+    border-radius: var(--control-radius) !important;
+    transition: border-color 150ms ease, background-color 150ms ease !important;
+  }
+
+  html[data-ledger-theme="office"] .col-details .case-list-table tbody tr:hover {
+    background: var(--bg-alt) !important;
+    border-color: var(--navy-secondary) !important;
+  }
+
+  html[data-ledger-theme="office"] .col-details .case-list-table tbody td:nth-child(4) {
+    border-top: 1px solid var(--border) !important;
+  }
+
+  html[data-ledger-theme="office"] .col-details .stage-summary {
+    border-bottom: 1px solid var(--border) !important;
+  }
+
+  html[data-ledger-theme="office"] .stage-due-card,
+  html[data-ledger-theme="office"] .stage-due-card:nth-child(1),
+  html[data-ledger-theme="office"] .stage-due-card:nth-child(2),
+  html[data-ledger-theme="office"] .stage-due-card:nth-child(3),
+  html[data-ledger-theme="office"] .stage-due-card:nth-child(4) {
+    background: var(--bg) !important;
+    border: 1px solid var(--border) !important;
+    border-radius: var(--control-radius) !important;
+    color: var(--muted) !important;
+    transition: border-color 150ms ease, background-color 150ms ease !important;
+  }
+
+  html[data-ledger-theme="office"] .stage-due-card:hover {
+    background: var(--bg-alt) !important;
+    border-color: var(--navy-secondary) !important;
+  }
+
+  html[data-ledger-theme="office"] .stage-due-card strong {
+    color: var(--ink) !important;
+  }
+
+  html[data-ledger-theme="office"] .col-details .remittance-card {
+    background: var(--bg) !important;
+    border: 1px solid var(--border) !important;
+    box-shadow: none !important;
+  }
+
+  /* ------------------------------------------------------------------------
+     REPORTS PAGE
+     ------------------------------------------------------------------------ */
+  html[data-ledger-theme="office"] .report-hero-mark {
+    background: #293A50 !important;
+    color: #FFFFFF !important;
+    border: 1px solid #293A50 !important;
+    border-left: 4px solid #C63D33 !important;
+    border-radius: var(--panel-radius) !important;
+    box-shadow: var(--ui-shadow) !important;
+  }
+
+  html[data-ledger-theme="office"] .report-hero-mark span {
+    color: #FFFFFF !important;
+    font-family: var(--font-display) !important;
+  }
+
+  html[data-ledger-theme="office"] .report-builder {
+    border-top: 3px solid #293A50 !important;
+  }
+
+  html[data-ledger-theme="office"] .report-builder-head,
+  html[data-ledger-theme="office"] .report-group-head {
+    border-bottom: 1px solid var(--border) !important;
+  }
+
+  html[data-ledger-theme="office"] .report-empty-state > span {
+    background: var(--bg-alt) !important;
+    color: var(--navy-secondary) !important;
+    border: 1px solid var(--border) !important;
+    border-radius: var(--control-radius) !important;
+  }
+
+  html[data-ledger-theme="office"] .report-overview {
+    background: #293A50 !important;
+    color: #FFFFFF !important;
+    border: 1px solid #293A50 !important;
+    border-left: 4px solid #C63D33 !important;
+    border-radius: var(--panel-radius) !important;
+    box-shadow: var(--ui-shadow) !important;
+  }
+
+  html[data-ledger-theme="office"] .report-overview .report-eyebrow {
+    color: #FCA5A5 !important;
+  }
+
+  html[data-ledger-theme="office"] .report-overview .report-range {
+    color: #D9E2EC !important;
+  }
+
+  html[data-ledger-theme="office"] .report-group-mark {
+    background: var(--bg-alt) !important;
+    color: var(--navy-secondary) !important;
+    border: 1px solid var(--border-strong) !important;
+    border-radius: 6px !important;
+  }
+
+  /* ------------------------------------------------------------------------
+     MODALS, AUTH GATE, TOAST & EVIDENCE PREVIEW
+     ------------------------------------------------------------------------ */
+  html[data-ledger-theme="office"] .mo {
+    background: rgba(41, 58, 80, 0.45) !important;
+  }
+
+  html[data-ledger-theme="office"] .mbox {
+    border: 1px solid var(--border-strong) !important;
+    border-radius: var(--panel-radius) !important;
+    box-shadow: 0 20px 50px rgba(41, 58, 80, 0.22) !important;
+  }
+
+  html[data-ledger-theme="office"] .mh {
+    background: #293A50 !important;
+    color: #FFFFFF !important;
+    border-bottom: 3px solid #C63D33 !important;
+    border-radius: 11px 11px 0 0 !important;
+  }
+
+  html[data-ledger-theme="office"] .mh .mt {
+    color: #FFFFFF !important;
+    font-family: var(--font-display) !important;
+    text-transform: none !important;
+  }
+
+  html[data-ledger-theme="office"] .mc-btn {
+    color: #D9E2EC !important;
+  }
+
+  html[data-ledger-theme="office"] .mc-btn:hover {
+    color: #FFFFFF !important;
+  }
+
+  html[data-ledger-theme="office"] .mf {
+    background: var(--bg-alt) !important;
+    border-top: 1px solid var(--border) !important;
+    border-radius: 0 0 11px 11px !important;
+  }
+
+  html[data-ledger-theme="office"] .tm-match-cell {
+    background: var(--bg) !important;
+    border: 1px solid var(--teal) !important;
+    border-radius: var(--control-radius) !important;
+  }
+
+  html[data-ledger-theme="office"] .entry-menu[open] .entry-menu-items {
+    background: #FFFFFF !important;
+    border: 1px solid var(--border-strong) !important;
+    border-radius: var(--control-radius) !important;
+    box-shadow: var(--ui-shadow-hover) !important;
+  }
+
+  html[data-ledger-theme="office"] .auth-gate {
+    background: var(--bg) !important;
+  }
+
+  html[data-ledger-theme="office"] .auth-card {
+    background: #FFFFFF !important;
+    border: 1px solid var(--border) !important;
+    border-top: 3px solid #C63D33 !important;
+    border-radius: var(--panel-radius) !important;
+    box-shadow: 0 16px 40px rgba(41, 58, 80, 0.14) !important;
+  }
+
+  html[data-ledger-theme="office"] .auth-brand {
+    border-bottom-color: var(--border) !important;
+  }
+
+  html[data-ledger-theme="office"] .auth-brand img {
+    border-color: var(--border-strong) !important;
+  }
+
+  html[data-ledger-theme="office"] .toast {
+    background: #293A50 !important;
+    color: #FFFFFF !important;
+    border: 1px solid #C63D33 !important;
+    border-radius: var(--control-radius) !important;
+    box-shadow: 0 10px 26px rgba(41, 58, 80, 0.25) !important;
+  }
+
+  html[data-ledger-theme="office"] .evidence-preview figure {
+    background: #FFFFFF !important;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--panel-radius);
+  }
+
+  /* ------------------------------------------------------------------------
+     FOOTER — Matches dark navy header bar
+     ------------------------------------------------------------------------ */
+  html[data-ledger-theme="office"] .workspace-footer {
+    background: #293A50 !important;
+    border-top: 2px solid #C63D33 !important;
+    color: #CBD5E1 !important;
+  }
+
+  html[data-ledger-theme="office"] .footer-brand strong {
+    color: #FFFFFF !important;
+    font-family: var(--font-display) !important;
+  }
+
+  html[data-ledger-theme="office"] .footer-links a {
+    color: #D9E2EC !important;
+    border: 1px solid rgba(255, 255, 255, 0.22) !important;
+    border-radius: 6px !important;
+    background: rgba(255, 255, 255, 0.06) !important;
+    transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease !important;
+  }
+
+  html[data-ledger-theme="office"] .footer-links a:hover {
+    background: #C63D33 !important;
+    border-color: #C63D33 !important;
+    color: #FFFFFF !important;
+  }
+
+  html[data-ledger-theme="office"] .footer-legal {
+    border-top-color: rgba(255, 255, 255, 0.16) !important;
+    color: #CBD5E1 !important;
+  }
+
+  html[data-ledger-theme="office"] .footer-legal strong {
+    color: #FFFFFF !important;
+  }
+
+  /* ------------------------------------------------------------------------
+     THEME SWITCHER CONTROL (shared in Feedback dropdown for BOTH themes)
+     ------------------------------------------------------------------------ */
+  .feedback-settings-panel {
+    min-width: 248px;
+  }
+
+  .theme-switcher {
+    border-top: 1px solid var(--border, rgba(255, 255, 255, 0.12));
+    padding-top: 10px;
+    display: grid;
+    gap: 8px;
+  }
+
+  .theme-switcher-label {
+    font-family: var(--font-mono);
+    font-size: 9px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .theme-switcher-options {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+    padding: 3px;
+    border-radius: 8px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+  }
+
+  .theme-opt {
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    padding: 7px 8px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background-color 150ms ease, color 150ms ease;
+  }
+
+  .theme-opt:hover {
+    color: var(--ink);
+  }
+
+  .theme-opt[aria-checked="true"] {
+    background: var(--accent);
+    color: #0D0F12;
+  }
+
+  html[data-ledger-theme="office"] .theme-switcher {
+    border-top-color: var(--border);
+  }
+
+  html[data-ledger-theme="office"] .theme-switcher-options {
+    background: var(--bg-alt);
+    border-color: var(--border);
+  }
+
+  html[data-ledger-theme="office"] .theme-opt {
+    color: var(--muted);
+  }
+
+  html[data-ledger-theme="office"] .theme-opt[aria-checked="true"] {
+    background: #293A50;
+    color: #FFFFFF;
+  }
+
+  /* Respect OS reduced-motion and Feedback toggle */
+  @media (prefers-reduced-motion: reduce) {
+    html[data-ledger-theme="office"] *,
+    html[data-ledger-theme="office"] *::before,
+    html[data-ledger-theme="office"] *::after,
+    .theme-opt {
+      transition: none !important;
+      animation: none !important;
+    }
+  }
+}

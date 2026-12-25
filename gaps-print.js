@@ -117,19 +117,69 @@ function printAck(entryId) {
   triggerSafePrint(area, 'Ack_' + (entry.receipt_no || String(entryId).slice(0, 8)) + '_A4');
 }
 
-function printLedgerA4() {
+function describeDateRange(list) {
+  const dates = (list || []).map(e => String(e.entry_date || '')).filter(Boolean).sort();
+  if (!dates.length) return 'Undated / No dated entries';
+  if (dates[0] === dates[dates.length - 1]) return dates[0];
+  return dates[0] + ' to ' + dates[dates.length - 1];
+}
+
+function buildActiveLedgerScopeLabel() {
+  const parts = [];
+  const caseSel = document.getElementById('ledgerCaseFilter');
+  if (caseSel && caseSel.value) {
+    const label = caseSel.options[caseSel.selectedIndex]?.textContent || caseSel.value;
+    parts.push('Case: ' + label);
+  }
+  const from = document.getElementById('ledgerDateFrom')?.value || '';
+  const to = document.getElementById('ledgerDateTo')?.value || '';
+  if (from || to) parts.push('Date: ' + (from || 'Earliest') + ' to ' + (to || 'Latest'));
+  const type = document.getElementById('ledgerEntryType')?.value || '';
+  if (type) parts.push('Type: ' + type.toUpperCase());
+  const stage = document.getElementById('ledgerEntryStage')?.value || '';
+  if (stage) parts.push('Stage: ' + stage.toUpperCase());
+  const classNo = document.getElementById('ledgerEntryClass')?.value || '';
+  if (classNo) parts.push('Class: ' + classNo);
+  const q = (document.getElementById('ledgerEntrySearch')?.value || '').trim();
+  if (q) parts.push('Search: ' + q);
+  if (typeof currentViewMode !== 'undefined' && currentViewMode) parts.push('Latest 6 entries view');
+  return parts.length ? 'Filtered view (' + parts.join(' · ') + ')' : 'Full active client ledger';
+}
+
+function printLedgerA4(overrideRows, opts) {
   if (!currentClientId) return toast('Open a client ledger first');
+  const options = opts || {};
   const c = mem.clients.find(x => x.id === currentClientId) || {};
-  let rows = window._ledgerRows || mem.entries.filter(e => e.client_id === currentClientId);
-  const caseId = document.getElementById('ledgerCaseFilter')?.value;
-  if (caseId) rows = rows.filter(e => e.cases?.id === caseId);
-  rows = (typeof activeEntries === 'function') ? activeEntries(rows) : rows.filter(e => !e.voided_at);
+  const allClientActive = (typeof activeEntries === 'function')
+    ? activeEntries((mem.entries || []).filter(e => e.client_id === currentClientId))
+    : (mem.entries || []).filter(e => e.client_id === currentClientId && !e.voided_at);
+
+  const sourceRows = Array.isArray(overrideRows)
+    ? overrideRows
+    : (Array.isArray(window._visibleLedgerRows) ? window._visibleLedgerRows : allClientActive);
+  const rows = (typeof activeEntries === 'function')
+    ? activeEntries(sourceRows)
+    : sourceRows.filter(e => !e.voided_at);
+
+  if (!rows.length) {
+    return toast('No active rows in this selection to print');
+  }
+
+  const scopeLabel = options.scopeLabel || buildActiveLedgerScopeLabel();
+  const isSubset = rows.length !== allClientActive.length;
+  const dateRange = describeDateRange(rows);
   const series = c.series?.code || (mem.series || []).find(s => s.id === c.series_id)?.code || '';
 
-  const totalDue = rows.reduce((s, e) => s + Number(e.amount_due || 0), 0);
-  const totalRec = rows.reduce((s, e) => s + Number(e.amount_received || 0), 0);
+  // Shown subset totals
+  const shownDue = rows.reduce((s, e) => s + Number(e.amount_due || 0), 0);
+  const shownRec = rows.reduce((s, e) => s + Number(e.amount_received || 0), 0);
+  const shownNet = shownDue - shownRec;
+
+  // Actual overall client account balance (ALL active entries + opening balance)
   const opening = Number(c.header_balance || 0);
-  const netBalance = opening + totalDue - totalRec;
+  const acctDue = allClientActive.reduce((s, e) => s + Number(e.amount_due || 0), 0);
+  const acctRec = allClientActive.reduce((s, e) => s + Number(e.amount_received || 0), 0);
+  const acctBalance = opening + acctDue - acctRec;
 
   const byTm = {};
   rows.forEach(e => {
@@ -139,6 +189,9 @@ function printLedgerA4() {
   });
 
   let body = `<div class="ack-sheet print-document">${brandPrintHeader('CLIENT LEDGER STATEMENT')}
+    <div class="print-meta" style="margin:0 0 10px;padding:6px 8px;border:1px solid #D1D5DB;">
+      <strong>Selection Scope:</strong> ${escPrint(scopeLabel)} · <strong>Rows shown:</strong> ${rows.length} of ${allClientActive.length} active · <strong>Date Range:</strong> ${escPrint(dateRange)}
+    </div>
     <div class="print-summary-grid">
       <div class="print-summary-client">
         <div class="print-group-title">CLIENT ACCOUNT</div>
@@ -147,15 +200,21 @@ function printLedgerA4() {
         <div class="print-meta">Phone: ${escPrint(c.phone || '—')} · Email: ${escPrint(c.email || '—')} · City: ${escPrint(c.city || '—')}${c.postal_address ? '<br>Address: ' + escPrint(c.postal_address) : ''}</div>
       </div>
       <div class="print-summary-totals">
-        <div class="print-total-row"><span>Opening Balance</span><strong>PKR ${fmt(opening)}</strong></div>
-        <div class="print-total-row"><span>Total Charged</span><strong>PKR ${fmt(totalDue)}</strong></div>
-        <div class="print-total-row"><span>Total Received</span><strong>PKR ${fmt(totalRec)}</strong></div>
-        <div class="print-total-row net"><span>Net Balance</span><strong>PKR ${fmt(netBalance)}</strong></div>
+        <div class="print-total-row"><span>Opening Balance (Account)</span><strong>PKR ${fmt(opening)}</strong></div>
+        <div class="print-total-row"><span>${isSubset ? 'Charged (Shown Subset)' : 'Total Charged'}</span><strong>PKR ${fmt(shownDue)}</strong></div>
+        <div class="print-total-row"><span>${isSubset ? 'Received (Shown Subset)' : 'Total Received'}</span><strong>PKR ${fmt(shownRec)}</strong></div>
+        ${isSubset ? `<div class="print-total-row"><span>Net Movement (Shown Subset)</span><strong>PKR ${fmt(shownNet)}</strong></div>` : ''}
+        <div class="print-total-row net"><span>Overall Account Balance</span><strong>PKR ${fmt(acctBalance)}</strong></div>
       </div>
-    </div>`;
+    </div>
+    ${isSubset ? `<div class="print-meta" style="margin:-4px 0 8px;">Note: Overall Account Balance reflects opening balance plus ALL ${allClientActive.length} active entries (Charged PKR ${fmt(acctDue)}, Received PKR ${fmt(acctRec)}), not only the ${rows.length} selected rows below.</div>` : ''}`;
 
   Object.keys(byTm).sort().forEach(tmKey => {
-    const list = byTm[tmKey].slice().sort((a, b) => String(a.entry_date || '').localeCompare(String(b.entry_date || '')));
+    const list = byTm[tmKey].slice().sort((a, b) =>
+      String(a.entry_date || '').localeCompare(String(b.entry_date || '')) ||
+      String(a.created_at || '').localeCompare(String(b.created_at || '')) ||
+      String(a.id || '').localeCompare(String(b.id || ''))
+    );
     const stageSet = [...new Set(list.map(e => stageLabelP(e.stage)).filter(Boolean))];
     const caseDue = list.reduce((s, e) => s + Number(e.amount_due || 0), 0);
     const caseRec = list.reduce((s, e) => s + Number(e.amount_received || 0), 0);
@@ -187,7 +246,6 @@ function printLedgerA4() {
         <td class="amt">${fmt(caseRec)}</td>
       </tr></tfoot></table></div>`;
   });
-  if (!rows.length) body += '<div class="print-meta" style="text-align:center;padding:16px 0;">No active entries</div>';
   body += brandPrintFooter() + '</div>';
 
   const area = document.getElementById('printArea');
@@ -296,23 +354,32 @@ function toggleGroupChecks(el) {
 }
 
 function printSelectedA4() {
-  let list = window._reportRows || mem.entries;
-  if (selectedRows.size) list = list.filter(e => selectedRows.has(e.id));
-  if (!list.length) return toast('Select rows or run report first');
-  printEntriesA4(list, 'Ledger_Selected_A4');
+  const reportRows = Array.isArray(window._reportRows) ? window._reportRows : [];
+  if (!reportRows.length) {
+    return toast('Run a report first — nothing selected to export');
+  }
+  const hasChecks = typeof selectedRows !== 'undefined' && selectedRows.size > 0;
+  const list = hasChecks ? reportRows.filter(e => selectedRows.has(e.id)) : reportRows;
+  if (!list.length) return toast('No rows selected for print/export');
+  const scope = hasChecks
+    ? `Selected report rows (${list.length})`
+    : `Current report results (${list.length})`;
+  printEntriesA4(list, 'Ledger_Selected_A4', scope);
 }
 
 function printReportA4() {
-  const list = window._reportRows || [];
+  const list = Array.isArray(window._reportRows) ? window._reportRows : [];
   if (!list.length) return toast('Run report first');
-  printEntriesA4(list, 'Ledger_Report_A4');
+  printEntriesA4(list, 'Ledger_Report_A4', `Current report results (${list.length})`);
 }
 
-function printEntriesA4(list, title) {
+function printEntriesA4(list, title, scopeLabel) {
   const safeList = (list || []).filter(e => !e.voided_at);
+  if (!safeList.length) return toast('No active rows selected to print');
   const grandDue = safeList.reduce((s, e) => s + Number(e.amount_due || 0), 0);
   const grandRec = safeList.reduce((s, e) => s + Number(e.amount_received || 0), 0);
   const grandNet = grandDue - grandRec;
+  const dateRange = describeDateRange(safeList);
 
   const byClient = {};
   safeList.forEach(e => {
@@ -324,11 +391,14 @@ function printEntriesA4(list, title) {
   });
 
   let body = `<div class="ack-sheet print-document">${brandPrintHeader('LEDGER REPORT')}
+    <div class="print-meta" style="margin:0 0 8px;padding:6px 8px;border:1px solid #D1D5DB;">
+      <strong>Selection Scope:</strong> ${escPrint(scopeLabel || ('Selected rows (' + safeList.length + ')'))} · <strong>Date Range:</strong> ${escPrint(dateRange)} · <em>Subset totals reflect only the entries listed below.</em>
+    </div>
     <div class="print-report-bar">
       <span>Entries: <strong>${safeList.length}</strong></span>
-      <span>Total Charged: <strong>PKR ${fmt(grandDue)}</strong></span>
-      <span>Total Received: <strong>PKR ${fmt(grandRec)}</strong></span>
-      <span>Net Balance: <strong>PKR ${fmt(grandNet)}</strong></span>
+      <span>Charged (Shown): <strong>PKR ${fmt(grandDue)}</strong></span>
+      <span>Received (Shown): <strong>PKR ${fmt(grandRec)}</strong></span>
+      <span>Net Movement (Shown): <strong>PKR ${fmt(grandNet)}</strong></span>
     </div>`;
 
   Object.keys(byClient).sort().forEach(ck => {

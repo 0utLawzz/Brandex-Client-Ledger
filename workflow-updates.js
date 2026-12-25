@@ -256,7 +256,9 @@
     var tbody = document.querySelector('#clientLedgerTable tbody');
     if (!tbody) return;
     var rows = (inputRows || []).slice().sort(function (a, b) {
-      return String(b.entry_date || '').localeCompare(String(a.entry_date || '')) || String(b.created_at || '').localeCompare(String(a.created_at || ''));
+      return String(b.entry_date || '').localeCompare(String(a.entry_date || '')) ||
+        String(b.created_at || '').localeCompare(String(a.created_at || '')) ||
+        String(b.id || '').localeCompare(String(a.id || ''));
     });
     if (currentViewMode) rows = rows.slice(0, 6);
     await signEvidence(rows);
@@ -455,7 +457,7 @@
   };
   var oldSaveReceiving = window.saveReceiving;
   if (typeof oldSaveReceiving === 'function') window.saveReceiving = async function () {
-    var saveBtn = document.querySelector('#modalReceiving .btn.prim');
+    var saveBtn = document.querySelector('#modalReceiving .mf .btn.ok, #modalReceiving .btn.prim');
     if (saveBtn && saveBtn.disabled) return;
     if (saveBtn) saveBtn.disabled = true;
     try {

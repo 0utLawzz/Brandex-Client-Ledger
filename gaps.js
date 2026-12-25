@@ -347,30 +347,99 @@ renderClientEntries = function(rows) {
   }).join('');
 };
 
+function newRequestId(prefix) {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return (prefix || 'tx') + '-' + crypto.randomUUID();
+  }
+  return (prefix || 'tx') + '-' + Date.now() + '-' + Math.random().toString(36).slice(2, 10);
+}
+window.newBrandexRequestId = newRequestId;
+
+function formatLedgerRpcError(error, fallback) {
+  const msg = String((error && error.message) || fallback || 'Operation failed');
+  if (/does not exist|Could not find the function/i.test(msg)) {
+    return 'Database update (migration 008) is required before this action can complete safely. No record was changed.';
+  }
+  return msg;
+}
+window.formatLedgerRpcError = formatLedgerRpcError;
+
+function openAuthorizedReasonDialog(titleText, confirmLabel, onConfirm) {
+  let modal = document.getElementById('modalAuthReason');
+  if (!modal) {
+    modal = document.createElement('div');
+    modal.id = 'modalAuthReason';
+    modal.className = 'mo';
+    modal.innerHTML = '<form class="mbox" id="authReasonForm" style="max-width:460px;">' +
+      '<div class="mh"><div class="mt" id="authReasonTitle">CONFIRM ACTION</div><button class="mc-btn" type="button" data-close-reason>×</button></div>' +
+      '<div class="mb"><p class="form-note" style="margin-bottom:10px;">Authorized role required. This action is permanently recorded in the office-only activity log.</p>' +
+      '<label class="flbl" for="authReasonInput">Reason (required) *</label>' +
+      '<textarea class="fi" id="authReasonInput" data-preserve-case="1" rows="3" required minlength="3" placeholder="Explain why this entry is being changed or voided"></textarea>' +
+      '<p id="authReasonError" role="alert" style="color:var(--accent);font-size:12px;margin-top:6px;"></p></div>' +
+      '<div class="mf"><button class="btn" type="button" data-close-reason>Cancel</button>' +
+      '<button class="btn del" type="submit" id="authReasonSubmit">Confirm</button></div></form>';
+    document.body.appendChild(modal);
+    modal.addEventListener('click', function (event) {
+      if (event.target === modal || event.target.closest('[data-close-reason]')) modal.classList.remove('open');
+    });
+  }
+  const titleEl = document.getElementById('authReasonTitle');
+  const submitEl = document.getElementById('authReasonSubmit');
+  const inputEl = document.getElementById('authReasonInput');
+  const errEl = document.getElementById('authReasonError');
+  const formEl = document.getElementById('authReasonForm');
+  titleEl.textContent = titleText || 'CONFIRM ACTION';
+  submitEl.textContent = confirmLabel || 'Confirm';
+  inputEl.value = '';
+  errEl.textContent = '';
+  formEl.onsubmit = async function (event) {
+    event.preventDefault();
+    const reason = inputEl.value.trim();
+    if (reason.length < 3) {
+      errEl.textContent = 'Enter a clear reason (at least 3 characters).';
+      return;
+    }
+    submitEl.disabled = true;
+    errEl.textContent = '';
+    try {
+      const ok = await onConfirm(reason);
+      if (ok !== false) modal.classList.remove('open');
+    } catch (err) {
+      errEl.textContent = formatLedgerRpcError(err, 'Action failed');
+    } finally {
+      submitEl.disabled = false;
+    }
+  };
+  modal.classList.add('open');
+  setTimeout(() => inputEl.focus(), 50);
+}
+window.openAuthorizedReasonDialog = openAuthorizedReasonDialog;
+
 async function voidEntry(id) {
   if (!sb) return toast('SUPABASE REQUIRED');
   const entry = (mem.entries || []).find(row => row.id === id);
-  if (!entry || entry.voided_at) return toast('ACTIVE ENTRY NOT FOUND. REFRESH THE LEDGER.');
-  if (!confirm('Void this entry? It will remain in the audit history.')) return;
-  const reason = (prompt('Void reason (optional)') || 'VOIDED').trim().toUpperCase();
-  try {
-    const result = await sb.from('ledger_entries')
-      .update({ voided_at: new Date().toISOString(), void_reason: reason })
-      .eq('id', id).is('voided_at', null);
-    if (result.error) return toast('VOID FAILED: ' + result.error.message);
+  if (!entry || entry.voided_at) return toast('Active entry not found. Refresh the ledger.');
+  openAuthorizedReasonDialog('VOID LEDGER ENTRY', 'Void Entry', async function (reason) {
+    const result = await sb.rpc('ledger_void_entry_authorized', {
+      p_entry_id: id,
+      p_reason: reason
+    });
+    if (result.error) {
+      const msg = formatLedgerRpcError(result.error, 'Void failed');
+      toast(msg);
+      throw new Error(msg);
+    }
     await loadEntries();
-    const updated = (mem.entries || []).find(row => row.id === id);
-    if (!updated || !updated.voided_at) return toast('VOID WAS NOT CONFIRMED BY THE DATABASE. CHECK ACCESS POLICIES AND REFRESH.');
     await loadDashboard();
     if (currentClientId) await openClientLedger(currentClientId);
-    toast('ENTRY VOIDED · RETAINED AS AUDIT HISTORY');
-  } catch (error) {
-    toast('VOID FAILED: ' + (error.message || error));
-  }
+    toast('Entry voided · retained in office activity history');
+    return true;
+  });
 }
 
 const _openChargeModalGaps = typeof openChargeModal === 'function' ? openChargeModal : function(){};
 openChargeModal = function(preClientId) {
+  window._chargeRequestId = newRequestId('chg');
   _openChargeModalGaps(preClientId);
   if (document.getElementById('chAppName')) document.getElementById('chAppName').value = '';
 };
@@ -381,33 +450,32 @@ saveCharge = async function() {
   const stage = document.getElementById('chStage').value;
   const amount = Number(document.getElementById('chAmount').value);
   if (!clientId || !Number.isFinite(amount) || amount <= 0) return toast('Client and a positive amount are required');
-  if (stage !== 'S1' && !tm) return toast('TRADEMARK NUMBER REQUIRED FOR ' + stageLabel(stage));
-  const tmNorm = normalizeTM(tm);
+  if (stage !== 'S1' && !tm) return toast('Trademark number required for ' + stageLabel(stage));
+  const folder = document.getElementById('chFolder')?.value.trim() || null;
   const appName = document.getElementById('chAppName')?.value.trim() || null;
-  let caseId = null;
+  const classRaw = document.getElementById('chClass')?.value || '';
+  const classNo = classRaw ? Number(classRaw) : null;
+  const entryDate = document.getElementById('chDate')?.value || today();
+  const details = document.getElementById('chDetails')?.value.trim() || (stageLabel(stage) + ' fee');
+  if (!window._chargeRequestId) window._chargeRequestId = newRequestId('chg');
   if (!sb) return toast('Supabase required');
   try {
-    if (tmNorm) {
-      let { data: existing, error: qErr } = await sb.from('cases').select('id, application_name').eq('tm_no_normalized', tmNorm).eq('client_id', clientId).maybeSingle();
-      if (qErr) return toast('Case lookup failed: ' + qErr.message);
-      if (existing) {
-        caseId = existing.id;
-        if (appName && !existing.application_name) await sb.from('cases').update({ application_name: appName }).eq('id', caseId);
-      } else {
-        const { data: created, error } = await sb.from('cases').insert({ client_id: clientId, tm_no: tm, folder_no: document.getElementById('chFolder').value.trim()||null, application_name: appName }).select().single();
-        if (error) return toast(error.message);
-        caseId = created.id;
-      }
-    } else {
-      const { data: created, error } = await sb.from('cases').insert({ client_id: clientId, tm_no: null, folder_no: document.getElementById('chFolder').value.trim()||null, application_name: appName }).select().single();
-      if (error) return toast(error.message);
-      caseId = created.id;
-    }
-    const chargeRow = { client_id: clientId, case_id: caseId, entry_date: document.getElementById('chDate').value||today(), entry_type: 'charge', stage, details: document.getElementById('chDetails').value.trim()||(stageLabel(stage)+' fee'), amount_due: amount };
-    if (window._pendingEvidencePath) chargeRow.evidence_path = window._pendingEvidencePath;
-    const { error: e2 } = await sb.from('ledger_entries').insert(chargeRow);
-    if (e2) return toast(e2.message);
-    toast('Charge posted');
+    const { data, error } = await sb.rpc('ledger_post_charge', {
+      p_client_id: clientId,
+      p_tm_no: tm || null,
+      p_folder_no: folder,
+      p_application_name: appName,
+      p_class_no: Number.isFinite(classNo) && classNo >= 1 && classNo <= 45 ? classNo : null,
+      p_stage: stage,
+      p_entry_date: entryDate,
+      p_amount: amount,
+      p_details: details,
+      p_evidence_path: window._pendingEvidencePath || null,
+      p_request_id: window._chargeRequestId
+    });
+    if (error) return toast(formatLedgerRpcError(error, 'Could not save charge'));
+    window._chargeRequestId = null;
+    toast(data && data.duplicate ? 'Charge already recorded (duplicate prevented)' : 'Charge posted');
     closeModal('modalCharge');
     await loadEntries(); loadDashboard();
     if (currentClientId === clientId) openClientLedger(clientId);
@@ -418,7 +486,10 @@ saveCharge = async function() {
 
 const _openReceivingModalGaps = typeof openReceivingModal === 'function' ? openReceivingModal : function(){};
 openReceivingModal = function(preClientId) {
+  window._receivingRequestId = newRequestId('rec');
   _openReceivingModalGaps(preClientId);
+  const rcRef = document.getElementById('rcReceiptNo');
+  if (rcRef) rcRef.value = '';
   const sel = document.getElementById('rcClient');
   if (sel) {
     populateLinkedCharges(preClientId || sel.value);
@@ -449,34 +520,32 @@ saveReceiving = async function() {
   const stage = document.getElementById('rcStage').value || null;
   const method = document.getElementById('rcMethod').value;
   const bankDate = document.getElementById('rcBankDate')?.value || null;
-  const receiptNo = 'R-' + Date.now().toString().slice(-8);
+  const customRef = document.getElementById('rcReceiptNo')?.value.trim() || '';
+  const receiptNo = customRef || ('R-' + Date.now().toString().slice(-8));
   const linked = document.getElementById('rcLinkedCharge')?.value || null;
-  let caseId = null;
+  const entryDate = document.getElementById('rcDate')?.value || today();
+  if (!window._receivingRequestId) window._receivingRequestId = newRequestId('rec');
   if (!sb) return toast('Supabase required');
   try {
-    if (tm) {
-      const tmNorm = normalizeTM(tm);
-      let { data: existing, error: qErr } = await sb.from('cases').select('id').eq('tm_no_normalized', tmNorm).eq('client_id', clientId).maybeSingle();
-      if (qErr) return toast('Case lookup failed: ' + qErr.message);
-      if (existing) caseId = existing.id;
-      else {
-        const { data: created, error: cErr } = await sb.from('cases').insert({ client_id: clientId, tm_no: tm }).select().single();
-        if (cErr) return toast('Could not create case: ' + cErr.message);
-        if (created) caseId = created.id;
-      }
-    }
     let details = document.getElementById('rcNotes').value.trim() || 'Payment received';
     if (bankDate && method !== 'Cash') details += ' · Transfer date: ' + bankDate;
-    const row = { client_id: clientId, case_id: caseId, entry_date: document.getElementById('rcDate').value||today(), entry_type: 'receiving', stage, details, amount_received: amount, payment_method: method, receipt_no: receiptNo };
-    if (linked) row.linked_entry_id = linked;
-    let { data, error } = await sb.from('ledger_entries').insert(row).select().single();
-    if (error && linked) {
-      delete row.linked_entry_id;
-      const r2 = await sb.from('ledger_entries').insert(row).select().single();
-      data = r2.data; error = r2.error;
-    }
-    if (error) return toast(error.message);
-    toast('Payment saved · Print Ack from ledger when ready');
+    // Transactional server RPC: strictly validates linked_entry_id & client/case ownership.
+    // NEVER strips linked_entry_id or retries unallocated on error.
+    const { data, error } = await sb.rpc('ledger_post_receiving', {
+      p_client_id: clientId,
+      p_tm_no: tm || null,
+      p_stage: stage,
+      p_entry_date: entryDate,
+      p_amount: amount,
+      p_payment_method: method,
+      p_details: details,
+      p_receipt_no: receiptNo,
+      p_linked_entry_id: linked || null,
+      p_request_id: window._receivingRequestId
+    });
+    if (error) return toast(formatLedgerRpcError(error, 'Payment could not be saved'));
+    window._receivingRequestId = null;
+    toast(data && data.duplicate ? 'Payment already recorded (duplicate prevented)' : 'Payment saved · Print Ack from ledger when ready');
     closeModal('modalReceiving');
     await loadEntries(); loadDashboard();
     if (currentClientId === clientId) openClientLedger(clientId);

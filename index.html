@@ -6,7 +6,10 @@
 <title>Brandex Law Associate – Trademark Client Ledger</title>
 <meta name="description" content="Manage trademark client accounts, stage charges, payment receipts, and printable A4 ledger statements for Brandex Law Associate.">
 <meta name="robots" content="index, follow">
-<meta name="theme-color" content="#121418">
+<meta name="theme-color" id="themeColorMeta" content="#121418">
+<script>
+(function(){try{if(localStorage.getItem('brandex-ledger-theme')==='office'){document.documentElement.setAttribute('data-ledger-theme','office');var m=document.getElementById('themeColorMeta');if(m)m.setAttribute('content','#293A50');}}catch(_){}})();
+</script>
 <link rel="icon" type="image/png" href="assets/brandex-favicon-20261003.png">
 <link rel="apple-touch-icon" href="assets/brandex-logo-12.png">
 <link rel="canonical" id="canonicalLink" href="">
@@ -55,7 +58,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="preconnect" href="https://addiipgeoqdgrjbgytta.supabase.co" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&family=Oswald:wght@500;600;700&family=Space+Grotesk:wght@400;500;700&family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Mono:wght@400;500&family=Inter:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&family=Oswald:wght@500;600;700&family=Space+Grotesk:wght@400;500;700&family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
 <link rel="stylesheet" href="workflow-updates.css">
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" crossorigin="anonymous"></script>
@@ -89,6 +92,8 @@
 </style>
 <link rel="stylesheet" href="ui-enhancements.css">
 <link rel="stylesheet" href="variation2.css">
+<link rel="stylesheet" href="office-light.css">
+<link rel="stylesheet" href="office-panel.css">
 </head>
 <body>
 
@@ -110,6 +115,13 @@
       <div class="feedback-settings-panel">
         <label><input id="feedbackSound" type="checkbox" checked> SOUND FEEDBACK</label>
         <label><input id="feedbackMotion" type="checkbox" checked> ANIMATION FEEDBACK</label>
+        <div class="theme-switcher" role="radiogroup" aria-label="Display theme">
+          <span class="theme-switcher-label">THEME</span>
+          <div class="theme-switcher-options">
+            <button type="button" class="theme-opt" data-theme-value="obsidian" role="radio" aria-checked="true">Dark Obsidian</button>
+            <button type="button" class="theme-opt" data-theme-value="office" role="radio" aria-checked="false">Office Light</button>
+          </div>
+        </div>
       </div>
     </details>
     <button class="btn sm" id="signOutButton" type="button" onclick="signOutLedger()" style="display:none;">SIGN OUT</button>
@@ -288,6 +300,7 @@
           <div class="section-heading"><span class="meta-label">Ledger Breakdown</span><h2 id="stageSummaryTitle" class="detail-title" style="margin-top:4px;margin-bottom:4px;">Stage balances</h2><p>Case charges less applied payments · all dates.</p></div>
           <div id="stageOutstanding" class="stage-outstanding" aria-live="polite"></div>
         </section>
+        <div id="officePanelRoot" class="no-print"></div>
         <div class="remittance-card">
           <span class="meta-label">Statutory Remittance</span>
           <p>Payments via UBL, Meezan Corporate A/C, EasyPaisa, JazzCash / Raast or Cash Voucher. Opening balance is reflected in the account summary.</p>
@@ -311,7 +324,7 @@
 
 <div class="mo" id="modalCharge"><div class="mbox"><div class="mh"><div class="mt">ADD RECORD · CHARGE</div><button class="mc-btn" onclick="closeModal('modalCharge')">×</button></div><div class="mb"><div class="fg"><div class="fgroup full" id="chClientWrap"><label class="flbl" for="chClient">Client *</label><select class="fsel" id="chClient" onchange="onChargeClientChange()"></select></div><div class="fgroup"><label class="flbl" for="chTM">Trademark Number (optional Stage 1)</label><input class="fi" id="chTM" onblur="autofillFromTM('ch')"></div><div class="fgroup"><label class="flbl" for="chFolder">Folder Number (auto-assigned)</label><input class="fi" id="chFolder" placeholder="ASSIGNED WHEN SAVED"></div><div class="fgroup full"><label class="flbl" for="chAppName">Application Name</label><input class="fi" id="chAppName"></div><div class="fgroup"><label class="flbl" for="chClass">Class</label><select class="fsel" id="chClass"><option value="">SELECT CLASS</option></select></div><div class="fgroup"><label class="flbl" for="chStage">Stage *</label><select class="fsel" id="chStage" onchange="applyStageRate()"><option value="S1">Stage 1</option><option value="S2">Stage 2</option><option value="S3">Stage 3</option><option value="S4">Stage 4</option></select></div><div class="fgroup"><label class="flbl" for="chAmount">Amount Due *</label><div class="currency-input"><span>PKR</span><input class="fi" id="chAmount" type="number" inputmode="decimal" step="0.01"></div><output class="amount-words" id="chAmountWords" aria-live="polite"></output></div><div class="fgroup full"><label class="flbl" for="chEvidence">Optional supporting image</label><input class="fi" id="chEvidence" type="file" accept="image/jpeg,image/png,image/webp"><small class="field-hint">JPEG, PNG OR WEBP · MAXIMUM 5 MB</small></div><div class="fgroup full" id="chTMInfo"></div><div class="fgroup full"><label class="flbl" for="chDetails">Details</label><input class="fi" id="chDetails"></div><div class="fgroup"><label class="flbl" for="chDate">Date</label><input class="fi" id="chDate" type="date"></div></div></div><div class="mf"><button class="btn" onclick="closeModal('modalCharge')">Cancel</button><button class="btn prim" onclick="saveCharge()">Post Charge</button></div></div></div>
 
-<div class="mo" id="modalReceiving"><div class="mbox"><div class="mh"><div class="mt">ADD RECEIVING</div><button class="mc-btn" onclick="closeModal('modalReceiving')">×</button></div><div class="mb"><div class="fg"><div class="fgroup full" id="rcClientWrap"><label class="flbl" for="rcClient">Client *</label><select class="fsel" id="rcClient" onchange="populateLinkedCharges(this.value)"></select></div><div class="fgroup"><label class="flbl" for="rcTM">Trademark Number (lookup)</label><input class="fi" id="rcTM" onblur="autofillFromTM('rc')"></div><div class="fgroup"><label class="flbl" for="rcStage">Stage</label><select class="fsel" id="rcStage"><option value="">General</option><option value="S1">Stage 1</option><option value="S2">Stage 2</option><option value="S3">Stage 3</option><option value="S4">Stage 4</option></select></div><div class="fgroup"><label class="flbl" for="rcAmount">Amount received *</label><div class="currency-input"><span>PKR</span><input class="fi" id="rcAmount" type="number" inputmode="decimal" step="0.01"></div><output class="amount-words" id="rcAmountWords" aria-live="polite"></output></div><div class="fgroup"><label class="flbl" for="rcMethod">Payment Method *</label><select class="fsel" id="rcMethod" onchange="onPaymentMethodChange()"><option value="Cash">Cash</option><option value="UBL - Brandex Pk">UBL — Brandex Pk</option><option value="Meezan Bank Limited">Meezan Bank Limited</option><option value="EasyPaisa">EasyPaisa</option><option value="JazzCash / Raast">JazzCash / Raast</option><option value="Cheque">Cheque</option><option value="Online">Online (other)</option></select></div><div class="fgroup" id="rcBankDateWrap" style="display:none;"><label class="flbl" for="rcBankDate">Transfer / Bank Date</label><input class="fi" id="rcBankDate" type="date"></div><div class="fgroup"><label class="flbl" for="rcDate">Entry Date</label><input class="fi" id="rcDate" type="date"></div><div class="fgroup full"><label class="flbl" for="rcLinkedCharge">Link to charge</label><select class="fsel" id="rcLinkedCharge"><option value="">— None —</option></select></div><div class="fgroup full"><label class="flbl" for="rcNotes">Notes</label><input class="fi" id="rcNotes"></div></div></div><div class="mf"><button class="btn" onclick="closeModal('modalReceiving')">Cancel</button><button class="btn ok" onclick="saveReceiving()">Save Payment</button></div></div></div>
+<div class="mo" id="modalReceiving"><div class="mbox"><div class="mh"><div class="mt">ADD RECEIVING</div><button class="mc-btn" onclick="closeModal('modalReceiving')">×</button></div><div class="mb"><div class="fg"><div class="fgroup full" id="rcClientWrap"><label class="flbl" for="rcClient">Client *</label><select class="fsel" id="rcClient" onchange="populateLinkedCharges(this.value)"></select></div><div class="fgroup"><label class="flbl" for="rcTM">Trademark Number (lookup)</label><input class="fi" id="rcTM" onblur="autofillFromTM('rc')"></div><div class="fgroup"><label class="flbl" for="rcStage">Stage</label><select class="fsel" id="rcStage"><option value="">General</option><option value="S1">Stage 1</option><option value="S2">Stage 2</option><option value="S3">Stage 3</option><option value="S4">Stage 4</option></select></div><div class="fgroup"><label class="flbl" for="rcAmount">Amount received *</label><div class="currency-input"><span>PKR</span><input class="fi" id="rcAmount" type="number" inputmode="decimal" step="0.01"></div><output class="amount-words" id="rcAmountWords" aria-live="polite"></output></div><div class="fgroup"><label class="flbl" for="rcMethod">Payment Method *</label><select class="fsel" id="rcMethod" onchange="onPaymentMethodChange()"><option value="Cash">Cash</option><option value="UBL - Brandex Pk">UBL — Brandex Pk</option><option value="Meezan Bank Limited">Meezan Bank Limited</option><option value="EasyPaisa">EasyPaisa</option><option value="JazzCash / Raast">JazzCash / Raast</option><option value="Cheque">Cheque</option><option value="Online">Online (other)</option></select></div><div class="fgroup" id="rcBankDateWrap" style="display:none;"><label class="flbl" for="rcBankDate">Transfer / Bank Date</label><input class="fi" id="rcBankDate" type="date"></div><div class="fgroup"><label class="flbl" for="rcDate">Entry Date</label><input class="fi" id="rcDate" type="date"></div><div class="fgroup"><label class="flbl" for="rcReceiptNo">Receipt Ref (optional)</label><input class="fi" id="rcReceiptNo" placeholder="Auto-generated if blank"></div><div class="fgroup full"><label class="flbl" for="rcLinkedCharge">Link to charge</label><select class="fsel" id="rcLinkedCharge"><option value="">— None —</option></select></div><div class="fgroup full"><label class="flbl" for="rcNotes">Notes</label><input class="fi" id="rcNotes"></div></div></div><div class="mf"><button class="btn" onclick="closeModal('modalReceiving')">Cancel</button><button class="btn ok" onclick="saveReceiving()">Save Payment</button></div></div></div>
 
 <div class="mo" id="modalEditCase"><div class="mbox"><div class="mh"><div class="mt">EDIT CASE · TRADEMARK NUMBER</div><button class="mc-btn" onclick="closeModal('modalEditCase')">×</button></div><div class="mb"><input type="hidden" id="ecCaseId"><input type="hidden" id="ecDriveFolderId"><div class="fg"><div class="fgroup full"><label class="flbl" for="ecCaseSelect">Select case</label><select class="fsel" id="ecCaseSelect" onchange="onEditCaseSelect()"></select></div><div class="fgroup"><label class="flbl" for="ecTM">Trademark Number</label><input class="fi" id="ecTM"></div><div class="fgroup"><label class="flbl" for="ecFolder">Folder Number</label><input class="fi" id="ecFolder"><div class="inline-control"><button class="btn" type="button" id="pickDriveFolder">PICK DRIVE FOLDER</button><small id="ecDriveFolderName" class="field-hint">NO DRIVE FOLDER SELECTED</small></div></div><div class="fgroup"><label class="flbl" for="ecClass">Class</label><select class="fsel" id="ecClass"><option value="">SELECT CLASS</option></select></div><div class="fgroup full"><label class="flbl" for="ecAppName">Application Name</label><input class="fi" id="ecAppName"></div></div></div><div class="mf"><button class="btn" onclick="closeModal('modalEditCase')">Cancel</button><button class="btn prim" onclick="saveEditCase()">Save Case</button></div></div></div>
 
@@ -340,5 +353,6 @@
 <script defer src="feedback.js"></script>
 <script defer src="google-drive-config.js"></script>
 <script defer src="workflow-updates.js"></script>
+<script defer src="office-panel.js"></script>
 </body>
 </html>

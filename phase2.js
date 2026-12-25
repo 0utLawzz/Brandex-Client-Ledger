@@ -216,7 +216,8 @@
       return true;
     }).slice().sort(function (a, b) {
       return String(b.entry_date || '').localeCompare(String(a.entry_date || '')) ||
-        String(b.created_at || '').localeCompare(String(a.created_at || ''));
+        String(b.created_at || '').localeCompare(String(a.created_at || '')) ||
+        String(b.id || '').localeCompare(String(a.id || ''));
     });
     if (currentViewMode) filtered = filtered.slice(0, 6);
     tbody.innerHTML = filtered.map(function (entry) {
@@ -346,7 +347,9 @@
       modal.className = 'phase2-edit';
       modal.innerHTML = '<form><h2>EDIT ENTRY</h2><label>DATE</label><input id="phase2EditDate" type="date" required>' +
         '<label>AMOUNT</label><input id="phase2EditAmount" type="number" min="0.01" step="0.01" required>' +
-        '<label>DETAILS</label><input id="phase2EditDetails" type="text"><div><button class="btn" type="button" data-cancel>Cancel</button> ' +
+        '<label>DETAILS</label><input id="phase2EditDetails" type="text">' +
+        '<label>REASON *</label><textarea id="phase2EditReason" rows="2" required minlength="3" placeholder="Reason for edit"></textarea>' +
+        '<div><button class="btn" type="button" data-cancel>Cancel</button> ' +
         '<button class="btn prim" type="submit">Save</button></div></form>';
       document.body.appendChild(modal);
       modal.addEventListener('click', function (event) { if (event.target === modal || event.target.closest('[data-cancel]')) modal.classList.remove('open'); });
@@ -355,10 +358,16 @@
         var original = (mem.entries || []).find(function (item) { return item.id === modal.dataset.id; });
         if (!original) return toast('ENTRY NOT FOUND');
         var amount = Number(document.getElementById('phase2EditAmount').value);
+        var reason = (document.getElementById('phase2EditReason').value || '').trim();
         if (!Number.isFinite(amount) || amount <= 0) return toast('ENTER A VALID AMOUNT');
-        var changes = { entry_date: document.getElementById('phase2EditDate').value, details: document.getElementById('phase2EditDetails').value.trim().toUpperCase() };
-        changes[original.entry_type === 'charge' ? 'amount_due' : 'amount_received'] = amount;
-        var result = await sb.from('ledger_entries').update(changes).eq('id', original.id).is('voided_at', null);
+        if (reason.length < 3) return toast('REASON REQUIRED (MIN 3 CHARS)');
+        var result = await sb.rpc('ledger_update_entry_authorized', {
+          p_entry_id: original.id,
+          p_entry_date: document.getElementById('phase2EditDate').value,
+          p_amount: amount,
+          p_details: document.getElementById('phase2EditDetails').value.trim().toUpperCase(),
+          p_reason: reason
+        });
         if (result.error) return toast(result.error.message);
         modal.classList.remove('open');
         await loadDashboard();
@@ -370,6 +379,8 @@
     document.getElementById('phase2EditDate').value = entry.entry_date || '';
     document.getElementById('phase2EditAmount').value = entry.entry_type === 'charge' ? entry.amount_due : entry.amount_received;
     document.getElementById('phase2EditDetails').value = entry.details || '';
+    var reasonEl = document.getElementById('phase2EditReason');
+    if (reasonEl) reasonEl.value = '';
     modal.classList.add('open');
   }
   function printEntry(entry) {
@@ -422,7 +433,7 @@
     var all = [], pageSize = 500;
     for (var offset = 0; ; offset += pageSize) {
       var result = await sb.from('cases').select('id,client_id,tm_no,folder_no,application_name,status')
-        .order('created_at').range(offset, offset + pageSize - 1);
+        .order('created_at').order('id').range(offset, offset + pageSize - 1);
       if (result.error) return toast('CASES COULD NOT BE LOADED: ' + result.error.message);
       all = all.concat(result.data || []);
       if (!result.data || result.data.length < pageSize) break;
@@ -439,7 +450,7 @@
         for (var offset = 0; ; offset += pageSize) {
           var result = await sb.from('ledger_entries')
             .select('*, clients(client_code,client_name,email,phone,city), cases(id,tm_no,folder_no,application_name)')
-            .order('entry_date', { ascending: false }).order('created_at', { ascending: false })
+            .order('entry_date', { ascending: false }).order('created_at', { ascending: false }).order('id', { ascending: false })
             .range(offset, offset + pageSize - 1);
           if (result.error) return toast('LEDGER COULD NOT BE LOADED: ' + result.error.message);
           all = all.concat(result.data || []);

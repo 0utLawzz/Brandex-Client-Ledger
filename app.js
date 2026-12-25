@@ -545,9 +545,9 @@ function printReceipt(entry) {
 }
 function printLedger() {
   if (currentClientId && typeof printLedgerA4 === 'function') return printLedgerA4();
-  const rows = window._reportRows || (typeof activeEntries === 'function' ? activeEntries(mem.entries || []) : (mem.entries || []));
-  if (rows.length && typeof printEntriesA4 === 'function') return printEntriesA4(rows, 'Ledger_A4');
-  return toast('OPEN A CLIENT LEDGER OR RUN A REPORT FIRST');
+  const rows = Array.isArray(window._reportRows) ? window._reportRows : [];
+  if (rows.length && typeof printEntriesA4 === 'function') return printEntriesA4(rows, 'Ledger_A4', `Current report results (${rows.length})`);
+  return toast('Open a client ledger or run a report first');
 }
 
 function runReport() {
@@ -561,7 +561,9 @@ function runReport() {
     const det = (e.details || '').toLowerCase();
     return code.includes(q) || tm.includes(q) || det.includes(q);
   });
+  window._reportRows = list;
   const tbody = document.querySelector('#reportTable tbody');
+  if (!tbody) return;
   tbody.innerHTML = '';
   selectedRows.clear();
   const rowsHtml = list.map(e => {
@@ -588,9 +590,20 @@ function toggleSelectAll(el) {
   document.querySelectorAll('.row-check').forEach(cb => { cb.checked = el.checked; toggleRow(cb.value, el.checked); });
 }
 function exportCSV(selectedOnly) {
-  let list = mem.entries;
-  if (selectedOnly) list = list.filter(e => selectedRows.has(e.id));
-  if (!list.length) return toast('Nothing to export');
+  const onLedger = document.getElementById('page-ledger')?.classList.contains('active') && currentClientId;
+  const baseRows = onLedger
+    ? (Array.isArray(window._visibleLedgerRows) ? window._visibleLedgerRows : [])
+    : (Array.isArray(window._reportRows) ? window._reportRows : []);
+  let list = baseRows.filter(e => !e.voided_at);
+  if (selectedOnly) {
+    const ledgerChecked = onLedger && typeof window.getSelectedLedgerEntryIds === 'function'
+      ? new Set(window.getSelectedLedgerEntryIds())
+      : selectedRows;
+    if (!ledgerChecked || !ledgerChecked.size) return toast('Select one or more rows to export');
+    list = list.filter(e => ledgerChecked.has(e.id));
+  }
+  if (!list.length) return toast('No active rows selected to export');
+  // Strict client-safe allowlist (zero internal notes, proposals, or activity logs).
   const header = ['Date','Client Prefix','Client Code','Client Name','Type','Stage','Trademark Number','Folder Number','Class','Application Name','Details','Amount Due','Amount Received','Receipt No'].map(value => value.toUpperCase());
   const rows = list.map(e => [e.entry_date||'', e.clients?.series?.code||'', e.clients?.client_code||'', e.clients?.client_name||'', e.entry_type, e.stage||'', e.cases?.tm_no||'', e.cases?.folder_no||'', e.cases?.class_no||'', e.cases?.application_name||'', e.details||'', e.amount_due||'', e.amount_received||'', e.receipt_no||'']);
   const csvCell = value => {
@@ -608,14 +621,14 @@ function exportCSV(selectedOnly) {
   a.download = `brandex-ledger-${today()}.csv`;
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
-  toast('CSV downloaded');
+  toast(`CSV downloaded (${list.length} rows)`);
 }
 function exportImage() {
   toast('Use Print → Save as PDF for now');
   if (currentClientId && typeof printLedgerA4 === 'function') return printLedgerA4();
-  const rows = window._reportRows || [];
-  if (rows.length && typeof printEntriesA4 === 'function') return printEntriesA4(rows, 'Ledger_Export_A4');
-  return toast('RUN A REPORT FIRST');
+  const rows = Array.isArray(window._reportRows) ? window._reportRows : [];
+  if (rows.length && typeof printEntriesA4 === 'function') return printEntriesA4(rows, 'Ledger_Export_A4', `Current report results (${rows.length})`);
+  return toast('Open a client ledger or run a report first');
 }
 
 window.addEventListener('error', event => {
