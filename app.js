@@ -65,23 +65,37 @@ function normalizeTM(tm) {
   const d = String(tm).replace(/[^0-9]/g, '');
   return d || null;
 }
-async function lookupCaseByTM(tm) {
+async function lookupCaseByTM(tm, selectedClientId, selectedClass, selectedFolder) {
   const tmNorm = normalizeTM(tm);
-  if (!tmNorm || !sb) return null;
+  if (!tmNorm || !sb || !selectedClientId) return null;
   try {
-    const { data, error } = await sb.from('cases')
-      .select('id, tm_no, application_name, folder_no, client_id, clients(client_code, client_name)')
-      .eq('tm_no_normalized', tmNorm)
-      .maybeSingle();
-    if (error) {
-      console.warn('Case lookup failed:', error.message);
-      return null;
-    }
-    return data;
+    let q = sb.from('cases')
+      .select('id, tm_no, application_name, folder_no, case_ref, class_no, client_id, clients(client_code, client_name)')
+      .eq('tm_no_normalized', tmNorm).eq('client_id', selectedClientId);
+    const { data, error } = await q;
+    if (error) { console.warn('Case lookup failed:', error.message); return null; }
+    let rows = data || [];
+    if (selectedClass) rows = rows.filter(c => c.class_no == null || String(c.class_no) === String(selectedClass));
+    if (selectedFolder) rows = rows.filter(c => !c.folder_no || String(c.folder_no).trim().toUpperCase() === selectedFolder.trim().toUpperCase());
+    return rows.length === 1 ? rows[0] : null;
   } catch (err) {
     console.warn('Case lookup error:', err && err.message ? err.message : err);
     return null;
   }
+}
+function selectedLedgerCase(prefix) {
+  const tm = normalizeTM(document.getElementById(prefix+'TM')?.value);
+  const client = document.getElementById(prefix+'Client')?.value;
+  if (!tm || !client) return null;
+  const cls = prefix==='ch' ? document.getElementById('chClass')?.value : null;
+  const folder = prefix==='ch' ? document.getElementById('chFolder')?.value.trim().toUpperCase() : null;
+  const rows=new Map();
+  (mem.cases || []).forEach(c=>{if(c.client_id===client && normalizeTM(c.tm_no)===tm) rows.set(c.id,c);});
+  (mem.entries || []).forEach(e=>{if(e.client_id===client && e.cases && normalizeTM(e.cases.tm_no)===tm && !rows.has(e.cases.id)) rows.set(e.cases.id,e.cases);});
+  const linked=prefix==='rc' && document.getElementById('rcLinkedCharge')?.value;
+  if(linked) return (mem.entries||[]).find(e=>e.id===linked && e.client_id===client)?.case_id || null;
+  const options=[...rows.values()].filter(c=>(!cls || c.class_no==null || String(c.class_no)===String(cls)) && (!folder || !c.folder_no || String(c.folder_no).trim().toUpperCase()===folder));
+  return options.length===1?options[0].id:null;
 }
 function today() {
   return new Date().toISOString().slice(0, 10);

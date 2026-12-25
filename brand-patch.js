@@ -260,66 +260,9 @@
     };
   }
 
-  if (typeof saveCharge === 'function') {
-    var _sc = saveCharge;
-    saveCharge = async function () {
-      var clientId = document.getElementById('chClient').value;
-      var tm = document.getElementById('chTM').value.trim();
-      var stage = document.getElementById('chStage').value;
-      var amount = Number(document.getElementById('chAmount').value);
-      if (!clientId || !Number.isFinite(amount) || amount <= 0) return toast('Client and a positive amount are required');
-      if (stage !== 'S1' && !tm) return toast('TRADEMARK NUMBER REQUIRED FOR ' + (typeof stageLabel === 'function' ? stageLabel(stage) : stage));
-      if (!sb) return toast('Supabase required');
-      try {
-        var tmNorm = typeof normalizeTM === 'function' ? normalizeTM(tm) : (tm ? String(tm).replace(/[^0-9]/g, '') : null);
-        if (tmNorm) {
-          var q = await sb.from('cases').select('id, client_id, tm_no, clients(client_code, client_name)').eq('tm_no_normalized', tmNorm).maybeSingle();
-          if (q.error) return toast('Case check failed: ' + q.error.message);
-          if (q.data && q.data.client_id !== clientId) {
-            var owner = q.data.clients ? ((q.data.clients.client_code || '') + ' — ' + (q.data.clients.client_name || '')) : 'another client';
-            return toast('TRADEMARK NUMBER ' + tm + ' ALREADY BELONGS TO ' + owner + '. CANNOT ADD TO THIS LEDGER.');
-          }
-        }
-        if (tmNorm && stage) {
-          var caseRows = await sb.from('cases').select('id').eq('tm_no_normalized', tmNorm).eq('client_id', clientId).maybeSingle();
-          if (caseRows.data) {
-            var entries = await sb.from('ledger_entries').select('stage').eq('case_id', caseRows.data.id).eq('entry_type', 'charge').is('voided_at', null);
-            var maxOrd = 0;
-            (entries.data || []).forEach(function (e) {
-              var o = STAGE_ORDER[e.stage] || 0;
-              if (o > maxOrd) maxOrd = o;
-            });
-            var want = STAGE_ORDER[stage] || 0;
-            if (want < maxOrd) {
-              return toast('STAGES ONLY MOVE FORWARD. HIGHEST STAGE ON THIS CASE IS STAGE ' + maxOrd + '. CANNOT POST STAGE ' + want + '.');
-            }
-          }
-        }
-        return await _sc();
-      } catch (err) {
-        toast('Charge validation failed: ' + (err && err.message ? err.message : 'Network error'));
-      }
-    };
-  }
+  // The transactional RPCs validate exact case/client, stage and payment allocation.
+  // Do not use the legacy global maybeSingle(TM) checks: duplicate legacy TMs exist.
 
-  if (typeof saveReceiving === 'function') {
-    var _sr = saveReceiving;
-    saveReceiving = async function () {
-      var clientId = document.getElementById('rcClient').value;
-      var tm = document.getElementById('rcTM').value.trim();
-      if (tm && sb && clientId) {
-        var tmNorm = typeof normalizeTM === 'function' ? normalizeTM(tm) : String(tm).replace(/[^0-9]/g, '');
-        if (tmNorm) {
-          var q = await sb.from('cases').select('id, client_id, clients(client_code, client_name)').eq('tm_no_normalized', tmNorm).maybeSingle();
-          if (q.data && q.data.client_id !== clientId) {
-            var owner = q.data.clients ? ((q.data.clients.client_code || '') + ' — ' + (q.data.clients.client_name || '')) : 'another client';
-          return toast('TRADEMARK NUMBER ' + tm + ' BELONGS TO ' + owner + '. CANNOT RECEIVE AGAINST IT HERE.');
-          }
-        }
-      }
-      return _sr();
-    };
-  }
 
   toggleCurrentView = function () {
     currentViewMode = !currentViewMode;
@@ -906,17 +849,12 @@
     if (!stageSelect || !tmField) return;
     var request = ++stageOptionRequest;
     var tm = normalizeTM(tmField.value);
-    var caseId = null;
-    if (tm) {
-      var knownEntry = (mem.entries || []).find(function (entry) {
-        return entry.cases && normalizeTM(entry.cases.tm_no) === tm;
-      });
-      var knownCase = (mem.cases || []).find(function (row) { return normalizeTM(row.tm_no) === tm; });
-      caseId = (knownEntry && knownEntry.cases.id) || (knownCase && knownCase.id);
-      if (!caseId && allowLookup && sb) {
-        var result = await lookupCaseByTM(tmField.value);
-        if (result) caseId = result.id;
-      }
+    var caseId = selectedLedgerCase(prefix);
+    if (!caseId && tm && allowLookup && sb) {
+      var result = await lookupCaseByTM(tmField.value, document.getElementById(prefix+'Client')?.value,
+        prefix==='ch' ? document.getElementById('chClass')?.value : null,
+        prefix==='ch' ? document.getElementById('chFolder')?.value : null);
+      if (result) caseId = result.id;
     }
     if (request !== stageOptionRequest) return;
     var status = caseId ? caseStageTotals(caseId).stages : null;
@@ -980,16 +918,11 @@
       var stage = document.getElementById('chStage').value;
       var tm = normalizeTM(document.getElementById('chTM').value);
       var clientId = document.getElementById('chClient').value;
-      var knownEntry = (mem.entries || []).find(function (entry) {
-        return entry.client_id === clientId && entry.cases && normalizeTM(entry.cases.tm_no) === tm;
-      });
-      var knownCase = (mem.cases || []).find(function (row) {
-        return row.client_id === clientId && normalizeTM(row.tm_no) === tm;
-      });
-      var caseId = (knownEntry && knownEntry.cases.id) || (knownCase && knownCase.id);
+      var caseId = selectedLedgerCase('ch');
       if (!caseId && tm) {
-        var lookup = await lookupCaseByTM(document.getElementById('chTM').value);
-        if (lookup && lookup.client_id === clientId) caseId = lookup.id;
+        var lookup = await lookupCaseByTM(document.getElementById('chTM').value, clientId,
+          document.getElementById('chClass')?.value, document.getElementById('chFolder')?.value);
+        if (lookup) caseId = lookup.id;
       }
       if (caseId) {
         var stageState = caseStageTotals(caseId).stages;

@@ -59,7 +59,7 @@ function onPaymentMethodChange() {
 async function autofillFromTM(prefix) {
   const tmEl = document.getElementById(prefix === 'ch' ? 'chTM' : 'rcTM');
   if (!tmEl) return;
-  const data = await lookupCaseByTM(tmEl.value);
+  const data = await lookupCaseByTM(tmEl.value, document.getElementById(prefix + "Client")?.value, prefix === "ch" ? document.getElementById("chClass")?.value : null, prefix === "ch" ? document.getElementById("chFolder")?.value : null);
   let info = document.getElementById(prefix + 'TMInfo');
   if (!info) {
     info = document.createElement('div');
@@ -68,7 +68,7 @@ async function autofillFromTM(prefix) {
     tmEl.closest('.fg')?.appendChild(info) || tmEl.parentElement.appendChild(info);
   }
   if (!data) {
-    info.textContent = tmEl.value.trim() ? 'No existing case for this Trademark Number — will create on save' : '';
+    info.textContent = tmEl.value.trim() ? 'No unique case match. Verify client, class and folder, or link the charge.' : '';
     info.style.borderColor = 'var(--accent3)';
     return;
   }
@@ -78,10 +78,9 @@ async function autofillFromTM(prefix) {
   if (prefix === 'ch') {
     if (data.application_name && document.getElementById('chAppName')) document.getElementById('chAppName').value = data.application_name;
     if (data.folder_no && document.getElementById('chFolder')) document.getElementById('chFolder').value = data.folder_no;
-    if (data.client_id && document.getElementById('chClient')) document.getElementById('chClient').value = data.client_id;
+    if (data.class_no && !document.getElementById('chClass').value) document.getElementById('chClass').value = String(data.class_no);
   } else {
     if (data.client_id && document.getElementById('rcClient')) {
-      document.getElementById('rcClient').value = data.client_id;
       if (typeof populateLinkedCharges === 'function') populateLinkedCharges(data.client_id);
     }
   }

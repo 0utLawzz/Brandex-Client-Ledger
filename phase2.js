@@ -299,44 +299,23 @@
     var select = document.getElementById(prefix + 'Stage');
     var tm = document.getElementById(prefix + 'TM');
     if (!select || !tm) return;
-    var id = null, normalized = norm(tm.value);
-    var entry = (mem.entries || []).find(function (item) { return item.cases && norm(item.cases.tm_no) === normalized; });
-    var caseRow = (mem.cases || []).find(function (item) { return norm(item.tm_no) === normalized; });
-    id = (entry && entry.cases.id) || (caseRow && caseRow.id);
+    var id = selectedLedgerCase(prefix);
+    if (!id) {
+      Array.prototype.forEach.call(select.options,function(option){option.disabled=false;});
+      return;
+    }
     Array.prototype.forEach.call(select.options, function (option) {
       var order = stageOrder[option.value];
       if (!order || order === 1) { option.disabled = false; return; }
       var previous = totalsFor(id)[stages[order - 2]];
-      option.disabled = !previous || !previous.paid;
+      option.disabled = !!previous && previous.charged && !previous.paid;
     });
     if (select.selectedOptions[0] && select.selectedOptions[0].disabled) select.value = prefix === 'rc' ? '' : 'S1';
   }
 
   function installStageGate() {
-    ['ch', 'rc'].forEach(function (prefix) {
-      var input = document.getElementById(prefix + 'TM');
-      if (input) {
-        input.addEventListener('input', function () { stageOptionUpdate(prefix); });
-        input.addEventListener('blur', function () { stageOptionUpdate(prefix); });
-      }
-    });
-    var save = window.saveCharge;
-    if (typeof save === 'function') {
-      window.saveCharge = async function () {
-        var stage = document.getElementById('chStage').value;
-        var order = stageOrder[stage];
-        if (order > 1) {
-          var tm = norm(document.getElementById('chTM').value);
-          var entry = (mem.entries || []).find(function (item) { return item.cases && norm(item.cases.tm_no) === tm; });
-          var caseRow = (mem.cases || []).find(function (item) { return norm(item.tm_no) === tm; });
-          var id = (entry && entry.cases.id) || (caseRow && caseRow.id);
-          if (!id || !totalsFor(id)[stages[order - 2]].paid) {
-            return toast('PREVIOUS STAGE MUST BE FULLY CLEARED FIRST');
-          }
-        }
-        return save.apply(this, arguments);
-      };
-    }
+    // Brand-patch supplies the unique-case visual stage options; the server RPC
+    // enforces the actual forward stage from the existing case, including S2/S3 starts.
   }
 
   function openEdit(entry) {
