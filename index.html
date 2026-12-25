@@ -8,7 +8,7 @@
 <meta name="robots" content="index, follow">
 <meta name="theme-color" id="themeColorMeta" content="#0C0C0C">
 <script>
-(function(){var preset='original';try{var saved=localStorage.getItem('brandex-ledger-theme');if(['original','obsidian','yellow','workflow','teal','purple','maroon'].indexOf(saved)>=0)preset=saved;}catch(_){}var root=document.documentElement;root.setAttribute('data-ledger-preset',preset);if(preset!=='obsidian')root.setAttribute('data-ledger-theme','office');var m=document.getElementById('themeColorMeta');if(m)m.setAttribute('content',preset==='obsidian'||preset==='workflow'||preset==='original'?'#121418':'#FFFFFF');})();
+(function(){var preset='original';try{var saved=localStorage.getItem('brandex-ledger-theme');if(['original','obsidian','yellow','workflow','teal','purple','maroon','darkteal'].indexOf(saved)>=0)preset=saved;}catch(_){}var root=document.documentElement;root.setAttribute('data-ledger-preset',preset);if(preset!=='obsidian')root.setAttribute('data-ledger-theme','office');var m=document.getElementById('themeColorMeta');if(m)m.setAttribute('content',preset==='obsidian'||preset==='workflow'||preset==='original'?'#121418':'#FFFFFF');})();
 </script>
 <link rel="icon" type="image/png" href="assets/brandex-favicon-06-v21.png">
 <link rel="apple-touch-icon" href="assets/brandex-apple-06-v21.png">
@@ -119,6 +119,7 @@
           <span class="theme-switcher-label">SELECT PRESET</span>
           <div class="theme-switcher-options">
             <button type="button" class="theme-opt" data-theme-value="original" role="radio" aria-checked="true">ORIGINAL WORKFLOW · DEFAULT</button>
+            <button type="button" class="theme-opt" data-theme-value="darkteal" role="radio" aria-checked="false">DARK TEAL / CREAM</button>
             <button type="button" class="theme-opt" data-theme-value="teal" role="radio" aria-checked="false">BRIGHT TEAL</button>
             <button type="button" class="theme-opt" data-theme-value="yellow" role="radio" aria-checked="false">BUILTY YELLOW</button>
             <button type="button" class="theme-opt" data-theme-value="purple" role="radio" aria-checked="false">BRAND PURPLE</button>
