@@ -108,6 +108,6 @@ The user-confirmed workflow rules are implemented on `feature/post-release-annot
 
 ## Owner-approved UI direction — 25 December 2026
 
-- Bright Teal Light V3 is the chosen direction. Ship first to a review branch and obtain explicit preview approval before production. No React migration merely for visual polish.
-- Define a shared, framework-neutral Brandex standard for future apps; keep existing app architecture and financial records stable. Preserve Claude V2.1 package as supplied; wrong historical wordmark references stay reference-only.
+- Original Workflow V3 is the chosen default; Dark Teal/Cream, Bright Teal, Yellow, Purple, Maroon and historical themes are optional Settings presets. Ship first to a review branch and obtain explicit preview approval before production. No React migration merely for visual polish.
+- Define a shared, framework-neutral Brandex standard for future apps; keep existing app architecture and financial records stable. Preserve Claude V2.1 package as supplied. From original 20-option sheet, 04 for light and 12 for dark surfaces are selected; 07/13/16 misspelled wordmark references stay style-only. Official master remains unchanged.
 - Existing private reminders gain a read-only office due-today/overdue dashboard using Pakistan local date; notes and reminder bodies stay out of every client export. No migration or outbound notification.
