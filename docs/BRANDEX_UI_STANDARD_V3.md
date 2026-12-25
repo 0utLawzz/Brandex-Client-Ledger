@@ -26,3 +26,5 @@
 
 ## Theme presets
 Original Workflow (default, cream #F0E8D0, panel #FAF6EE, dark header #0C0C0C, orange #C94A00, dark teal #0A6B52 and semantic KPI stripes), Dark Teal/Cream (#0A6B52, #F0E8D0, maroon header #7A1F1F, amber #D4A800), Bright Teal, Builty Yellow (white/black/electric yellow `#FFEE00`, dark labels on yellow), Brand Purple (`#441293` interface preset, not a final logo-color specification), Maroon (`#7A1F1F`), original Workflow Light and Dark Obsidian. Theme Presets inside Settings stores only the browser preference, not account records. All presets keep the same financial functions and print formatting.
+
+- Case fee progress is a four-segment bar derived from the same existing cleared, charged/outstanding and not-charged stage statuses; no legal completion is inferred and no sums change. Payment rows stay tinted only on screen.

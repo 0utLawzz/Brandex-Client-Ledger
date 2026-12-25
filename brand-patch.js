@@ -560,7 +560,8 @@
         return sum + row.totals.stages[stage].outstanding;
       }, 0);
       var clearedCount = ['S1','S2','S3','S4'].filter(function(stage){return row.totals.stages[stage].paid;}).length;
-      var badges = '<div class="case-stage-summary">' + clearedCount + '/4 fee stages cleared</div><div class="case-stage-grid">' + ['S1','S2','S3','S4'].map(function (stage) {
+      var progress = '<div class="case-stage-progress" role="img" aria-label="' + clearedCount + ' of 4 fee stages cleared; remaining stages may be due or not charged">' + ['S1','S2','S3','S4'].map(function(stage){ var st=row.totals.stages[stage]; var status=st.paid?'cleared':st.charged?'outstanding':'not-charged'; return '<span aria-hidden="true" class="fee-progress-segment '+status+'" title="'+stage+' '+(st.paid?'CLEARED':st.charged?'DUE':'NOT CHARGED')+'"></span>'; }).join('') + '</div>';
+      var badges = '<div class="case-stage-summary">' + clearedCount + '/4 fee stages cleared</div>' + progress + '<div class="case-stage-grid">' + ['S1','S2','S3','S4'].map(function (stage) {
         var status = row.totals.stages[stage];
         var state = status.paid ? 'CLEARED' : status.charged ? 'DUE' : 'NOT CHARGED';
         var cls = status.paid ? 'cleared' : status.charged ? 'outstanding' : 'not-charged';
@@ -577,7 +578,7 @@
         '<td>' + badges + '</td>' +
         '<td>' + classChip + '</td>' +
         '<td class="amt-due">' + fmt(outstanding) + '</td>' +
-        '<td><button class="btn sm" type="button" data-open-case="' + escapeHTML(row.id) + '" aria-label="View this case ledger">VIEW LEDGER</button><span class="case-link-note">CASE ONLY</span></td>' +
+        '<td><button class="btn sm" data-compact-icon="↗" type="button" data-open-case="' + escapeHTML(row.id) + '" aria-label="View this case ledger">VIEW LEDGER</button><span class="case-link-note">CASE ONLY</span></td>' +
         '</tr>';
     }).join('');
     if (!cases.length) body.innerHTML = '<tr><td colspan="7" class="empty">NO CASES MATCH THESE FILTERS</td></tr>';
