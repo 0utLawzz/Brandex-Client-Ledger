@@ -1236,9 +1236,9 @@
   html[data-ledger-theme="office"]:not([data-ledger-preset="workflow"]) .btn.del,html[data-ledger-theme="office"]:not([data-ledger-preset="workflow"]) .client-card .cc-delete {background:#B91C1C!important;color:#fff!important;}
   html[data-ledger-theme="office"]:not([data-ledger-preset="workflow"]) .btn.del:hover {background:#991B1B!important;color:#fff!important;}
   html[data-ledger-theme="office"]:not([data-ledger-preset="workflow"]) .client-card .cc-edit {background:#0A6B52!important;color:#fff!important;}
-  html[data-ledger-theme="office"]:not([data-ledger-preset="workflow"]) .btn.br-primary {position:relative!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;padding:10px 48px 10px 20px!important;min-height:40px;isolation:isolate;overflow:hidden;}
-  html[data-ledger-theme="office"]:not([data-ledger-preset="workflow"]) .btn.br-primary::before {content:"";position:absolute;left:6px;top:0;bottom:0;width:5px;border-inline:1px solid rgba(255,255,255,.75);transform:none;pointer-events:none;}
-  html[data-ledger-theme="office"]:not([data-ledger-preset="workflow"]) .btn.br-primary::after {content:attr(data-action-icon);display:grid;place-items:center;position:absolute;right:5px;top:0;bottom:0;width:36px;padding-left:2px;background:#111;color:#fff;font-size:18px;clip-path:polygon(15% 0,100% 0,85% 100%,0 100%);pointer-events:none;}
+  html[data-ledger-theme="office"]:not([data-ledger-preset="workflow"]) .btn.br-primary {position:relative!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;padding:10px 54px 10px 24px!important;min-height:40px;isolation:isolate;overflow:hidden;}
+  html[data-ledger-theme="office"]:not([data-ledger-preset="workflow"]) .btn.br-primary::before {content:"";position:absolute;left:6px;top:0;bottom:0;width:9px;border-inline:2px solid rgba(255,255,255,.9);transform:none;pointer-events:none;}
+  html[data-ledger-theme="office"]:not([data-ledger-preset="workflow"]) .btn.br-primary::after {content:attr(data-action-icon);display:grid;place-items:center;position:absolute;right:7px;top:0;bottom:0;width:43px;padding-left:2px;background:#111;color:#fff;font-size:18px;clip-path:polygon(15% 0,100% 0,85% 100%,0 100%);pointer-events:none;}
   html[data-ledger-theme="office"]:not([data-ledger-preset="workflow"]) .client-card .cc-footer .cc-open {min-width:0;flex:1 1 100%;}
   html[data-ledger-theme="office"]:not([data-ledger-preset="workflow"]) .btn[data-compact-icon]::before{content:attr(data-compact-icon);margin-right:5px;color:inherit;}
   html[data-ledger-theme="office"]:not([data-ledger-preset="workflow"]) .btn[onclick*="print"]:not(.br-primary)::before {content:"▤";margin-right:5px;}
@@ -1297,4 +1297,11 @@
   html[data-ledger-theme="office"][data-ledger-preset="yellow"] .page-kicker,html[data-ledger-theme="office"][data-ledger-preset="yellow"] .client-card .cc-no,html[data-ledger-theme="office"][data-ledger-preset="yellow"] .c-code,html[data-ledger-theme="office"][data-ledger-preset="yellow"] .office-only-tag{color:#725600!important;}
   html[data-ledger-theme="office"][data-ledger-preset="yellow"] .dashboard-kpis .sc:nth-child(4){--card-strip:#FFEE00;}
   html[data-ledger-theme="office"][data-ledger-preset="yellow"] .btn:focus-visible,html[data-ledger-theme="office"][data-ledger-preset="yellow"] .ni:focus-visible{outline-color:#725600!important;}
+}
+
+@media screen {
+  html[data-ledger-theme="office"][data-ledger-preset="purple"] {--accent:#4B14A3;--accent-hover:#3A107F;--accent-soft:#F0E8FA;--action-fill:#4B14A3;--action-hover:#3A107F;}
+  html[data-ledger-theme="office"][data-ledger-preset="maroon"] {--accent:#7A1F1F;--accent-hover:#591717;--accent-soft:#F8E8E8;--action-fill:#7A1F1F;--action-hover:#591717;}
+  html[data-ledger-theme="office"][data-ledger-preset="purple"] .dashboard-kpis .sc:nth-child(4),html[data-ledger-theme="office"][data-ledger-preset="maroon"] .dashboard-kpis .sc:nth-child(4){--card-strip:var(--accent);}
+  html[data-ledger-theme="office"][data-ledger-preset="purple"] .report-hero-mark,html[data-ledger-theme="office"][data-ledger-preset="purple"] .report-overview,html[data-ledger-theme="office"][data-ledger-preset="maroon"] .report-hero-mark,html[data-ledger-theme="office"][data-ledger-preset="maroon"] .report-overview{border-left-color:var(--accent)!important;}
 }

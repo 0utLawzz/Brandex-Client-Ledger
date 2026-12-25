@@ -8,7 +8,7 @@
 <meta name="robots" content="index, follow">
 <meta name="theme-color" id="themeColorMeta" content="#0C0C0C">
 <script>
-(function(){var preset='teal';try{var saved=localStorage.getItem('brandex-ledger-theme');if(['obsidian','yellow','workflow','teal'].indexOf(saved)>=0)preset=saved;}catch(_){}var root=document.documentElement;root.setAttribute('data-ledger-preset',preset);if(preset!=='obsidian')root.setAttribute('data-ledger-theme','office');var m=document.getElementById('themeColorMeta');if(m)m.setAttribute('content',preset==='obsidian'||preset==='workflow'?'#121418':'#FFFFFF');})();
+(function(){var preset='teal';try{var saved=localStorage.getItem('brandex-ledger-theme');if(['obsidian','yellow','workflow','teal','purple','maroon'].indexOf(saved)>=0)preset=saved;}catch(_){}var root=document.documentElement;root.setAttribute('data-ledger-preset',preset);if(preset!=='obsidian')root.setAttribute('data-ledger-theme','office');var m=document.getElementById('themeColorMeta');if(m)m.setAttribute('content',preset==='obsidian'||preset==='workflow'?'#121418':'#FFFFFF');})();
 </script>
 <link rel="icon" type="image/png" href="assets/brandex-favicon-06-v21.png">
 <link rel="apple-touch-icon" href="assets/brandex-apple-06-v21.png">
@@ -120,6 +120,8 @@
           <div class="theme-switcher-options">
             <button type="button" class="theme-opt" data-theme-value="teal" role="radio" aria-checked="true">BRIGHT TEAL</button>
             <button type="button" class="theme-opt" data-theme-value="yellow" role="radio" aria-checked="false">BUILTY YELLOW</button>
+            <button type="button" class="theme-opt" data-theme-value="purple" role="radio" aria-checked="false">BRAND PURPLE</button>
+            <button type="button" class="theme-opt" data-theme-value="maroon" role="radio" aria-checked="false">MAROON</button>
             <button type="button" class="theme-opt" data-theme-value="workflow" role="radio" aria-checked="false">WORKFLOW LIGHT</button>
             <button type="button" class="theme-opt" data-theme-value="obsidian" role="radio" aria-checked="false">DARK OBSIDIAN</button>
           </div>

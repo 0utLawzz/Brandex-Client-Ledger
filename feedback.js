@@ -59,7 +59,7 @@
   var themeButtons = Array.prototype.slice.call(document.querySelectorAll('.theme-opt[data-theme-value]'));
   var themeColorMeta = document.getElementById('themeColorMeta');
   function applyTheme(theme, persist) {
-    var next = ['teal','yellow','workflow','obsidian'].indexOf(theme) >= 0 ? theme : 'teal';
+    var next = ['teal','yellow','purple','maroon','workflow','obsidian'].indexOf(theme) >= 0 ? theme : 'teal';
     document.documentElement.setAttribute('data-ledger-preset',next);
     if (next !== 'obsidian') {
       document.documentElement.setAttribute('data-ledger-theme', 'office');
@@ -80,7 +80,7 @@
   }
   if (themeButtons.length) {
     var savedTheme = 'teal';
-    try { var saved=localStorage.getItem('brandex-ledger-theme'); if (['teal','yellow','workflow','obsidian'].indexOf(saved)>=0) savedTheme=saved; } catch (_) { /* ignore */ }
+    try { var saved=localStorage.getItem('brandex-ledger-theme'); if (['teal','yellow','purple','maroon','workflow','obsidian'].indexOf(saved)>=0) savedTheme=saved; } catch (_) { /* ignore */ }
     applyTheme(savedTheme, false);
     themeButtons.forEach(function (btn, index) {
       btn.addEventListener('click', function () {

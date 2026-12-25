@@ -16,7 +16,7 @@
 | Danger | #B91C1C | Void/destructive (white label) |
 | Info | #0369A1 | Informational stage |
 
-- Primary actions: a pair of thin straight vertical lines at the left, a slightly inset black trailing icon section with both edges slanted and a visible accent strip at the right, carrying a white symbol, white label on filled teal. New Charge/New Client (+), Receive Payment (inbound arrow), Open Ledger/Run Report (outbound arrow). Compact Edit / Void / Delete / Restore / Save / Print have meaningful icons without the cut shape. Preserve native semantic buttons and keyboard focus; never use color alone for financial status.
+- Primary actions: a pair of 2px straight vertical lines at the left, a slightly inset black trailing icon section with both edges slanted and a visible accent strip at the right, carrying a white symbol, white label on filled teal. New Charge/New Client (+), Receive Payment (inbound arrow), Open Ledger/Run Report (outbound arrow). Compact Edit / Void / Delete / Restore / Save / Print have meaningful icons without the cut shape. Preserve native semantic buttons and keyboard focus; never use color alone for financial status.
 - KPI cards: separate white cards, dark outline, crisp offset shadow, semantic top strips. Tables: black header / white labels, white rows, restrained horizontal/vertical borders, tabular right-aligned numbers, soft teal receiving tint with a teal edge. Stable hover background; selected state visibly marked. No synthetic bold; uppercase display by CSS, not database mutations. Keep IDs, email addresses, financial and document fields faithful to their sources.
 - Motion: transform/opacity and short 130–180ms transitions; honor reduced-motion and the existing Feedback setting. Soft short click feedback, mute supported. No simulated transaction success.
 - App icon option 06 from Claude V2.1, provisional raster. The original official logo and print assets remain untouched. Do not use misspelled wordmark references 11/12.
@@ -25,4 +25,4 @@
 - Review in a branch and Vercel preview before live release. Preserve V2.1 archive and exact original assets. No cross-app deployment without separate approval.
 
 ## Theme presets
-Bright Teal (default), Builty Yellow (white/black/electric yellow `#FFEE00`, dark labels on yellow), original Workflow Light and Dark Obsidian. Theme Presets inside Settings stores only the browser preference, not account records. All presets keep the same financial functions and print formatting.
+Bright Teal (default), Builty Yellow (white/black/electric yellow `#FFEE00`, dark labels on yellow), Brand Purple (`#4B14A3` interface preset, not a final logo-color specification), Maroon (`#7A1F1F`), original Workflow Light and Dark Obsidian. Theme Presets inside Settings stores only the browser preference, not account records. All presets keep the same financial functions and print formatting.
