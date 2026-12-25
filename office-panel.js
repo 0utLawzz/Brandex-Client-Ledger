@@ -8,6 +8,8 @@
   var cachedNotes = [];
   var cachedProposals = [];
   var cachedActivity = [];
+  var activityLimit=60;
+  var activityHasMore=false;
   var currentPanelClientId = null;
 
   function esc(value) {
@@ -87,7 +89,9 @@
 
   async function refreshOfficePanel(clientId) {
     ensurePanelMount();
-    currentPanelClientId = clientId || currentClientId;
+    var nextClient=clientId || currentClientId;
+    if(nextClient!==currentPanelClientId) activityLimit=60;
+    currentPanelClientId = nextClient;
     var body = document.getElementById('officePanelBody');
     if (!body) return;
     if (!currentPanelClientId) {
@@ -126,25 +130,17 @@
         cachedProposals = pRes.data || [];
         renderProposals(body);
       } else {
-        var entryIds = (mem.entries || [])
-          .filter(function (e) { return e.client_id === currentPanelClientId; })
-          .map(function (e) { return e.id; })
-          .slice(0, 200);
-        if (!entryIds.length) {
-          cachedActivity = [];
-          renderActivity(body);
-          return;
-        }
         var aRes = await sb.from('ledger_activity_log')
-          .select('*')
-          .in('entry_id', entryIds)
-          .order('created_at', { ascending: false })
-          .limit(60);
+          .select('*',{count:'exact'})
+          .eq('client_id',currentPanelClientId)
+          .order('created_at',{ascending:false}).order('id',{ascending:false})
+          .range(0,activityLimit-1);
         if (aRes.error) {
           body.innerHTML = '<div class="office-notice">' + esc(friendlyErr(aRes.error)) + '</div>';
           return;
         }
-        cachedActivity = aRes.data || [];
+        cachedActivity=aRes.data || [];
+        activityHasMore=Number(aRes.count)>cachedActivity.length;
         renderActivity(body);
       }
     } catch (err) {
@@ -246,12 +242,27 @@
     if (obj.amount_due != null && Number(obj.amount_due) !== 0) parts.push('Due ' + fmt(obj.amount_due));
     if (obj.amount_received != null && Number(obj.amount_received) !== 0) parts.push('Rec ' + fmt(obj.amount_received));
     if (obj.voided_at) parts.push('VOIDED');
-    if (obj.details) parts.push(String(obj.details).slice(0, 40));
+    if (obj.details) parts.push(String(obj.details));
+    if (obj.client_code) parts.push(obj.client_code);
+    if (obj.client_name) parts.push(obj.client_name);
+    if (obj.is_active != null) parts.push(obj.is_active?'Active':'Inactive');
+    if (obj.tm_no) parts.push('TM '+obj.tm_no);
+    if (obj.folder_no) parts.push('Folder '+obj.folder_no);
+    if (obj.application_name) parts.push(obj.application_name);
+    if (obj.class_no != null) parts.push('Class '+obj.class_no);
+    if (obj.status) parts.push(obj.status);
+    if (obj.title) parts.push(obj.title);
+    if (obj.proposed_amount != null) parts.push('Proposed '+fmt(obj.proposed_amount));
+    if (obj.note_type) parts.push(obj.note_type);
+    if (obj.body) parts.push(String(obj.body));
+    if (obj.evidence_path) parts.push('Supporting proof attached');
+    if (obj.amount != null) parts.push('Rate '+fmt(obj.amount));
+    if (obj.changed_fields && Array.isArray(obj.changed_fields)) parts.push('Changed: '+obj.changed_fields.join(', '));
     return parts.join(' · ') || '—';
   }
 
   function renderActivity(body) {
-    var html = '<div class="office-notice">Append-only audit trail for this client\'s ledger entries. Excluded from all client statements and CSV exports.</div><div class="office-list">';
+    var html = '<div class="office-notice">Append-only audit trail: entries, client details, cases, notes, proposals and fee rates. Excluded from all client statements and CSV exports.</div><div class="office-list">';
     if (!cachedActivity.length) {
       html += '<div class="office-empty">No activity history recorded yet.</div>';
     } else {
@@ -259,11 +270,11 @@
         html +=
           '<article class="office-item">' +
             '<div class="office-item-meta">' +
-              '<span><span class="office-badge">' + esc(a.action) + '</span> · ' + esc(a.actor_email || 'staff') + '</span>' +
+              '<span><span class="office-badge">' + esc((a.entity_type || 'ledger_entry').replace(/_/g,' ')+' · '+a.action) + '</span> · ' + esc(a.actor_email || 'staff') + '</span>' +
               '<span>' + esc(formatTs(a.created_at)) + '</span>' +
             '</div>' +
             '<div class="office-item-body">' + esc(a.reason || 'Recorded change') + '</div>' +
-            '<div class="office-diff">Entry: ' + esc(String(a.entry_id || '').slice(0, 8)) +
+            '<div class="office-diff">Record: ' + esc(String(a.entry_id || '').slice(0, 8)) +
               (a.before_data ? '\nBefore: ' + esc(summarizeEntryJson(a.before_data)) : '') +
               (a.after_data ? '\nAfter: ' + esc(summarizeEntryJson(a.after_data)) : '') +
             '</div>' +
@@ -271,6 +282,7 @@
       });
     }
     html += '</div>';
+    if(activityHasMore) html+='<button class="btn sm" type="button" data-activity-more>LOAD MORE HISTORY</button>';
     body.innerHTML = html;
   }
 
@@ -357,6 +369,8 @@
   }
 
   async function onPanelClick(event) {
+    var more=event.target.closest('[data-activity-more]');
+    if(more){more.disabled=true;activityLimit+=60;await refreshOfficePanel(currentPanelClientId);return;}
     var tabBtn = event.target.closest('[data-office-tab]');
     if (tabBtn) {
       activeTab = tabBtn.getAttribute('data-office-tab');

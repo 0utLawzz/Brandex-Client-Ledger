@@ -557,14 +557,17 @@
       var outstanding = Object.keys(row.totals.stages).reduce(function (sum, stage) {
         return sum + row.totals.stages[stage].outstanding;
       }, 0);
-      var badges = row.stages.length ? row.stages.map(function (stage) {
+      var clearedCount = ['S1','S2','S3','S4'].filter(function(stage){return row.totals.stages[stage].paid;}).length;
+      var badges = '<div class="case-stage-summary">' + clearedCount + '/4 fee stages cleared</div><div class="case-stage-grid">' + ['S1','S2','S3','S4'].map(function (stage) {
         var status = row.totals.stages[stage];
-        return '<button type="button" class="case-status ' + (status.paid ? 'cleared' : 'outstanding') + ' case-stage-link" data-case-stage="' + stage + '" data-case-id="' + escapeHTML(row.id) + '">' +
-          'STAGE ' + stage.slice(1) + ' ' + (status.paid ? 'CLEARED' : 'DUE') + '</button>';
-      }).join(' ') : '<span class="case-status">NO CHARGES</span>';
+        var state = status.paid ? 'CLEARED' : status.charged ? 'DUE' : 'NOT CHARGED';
+        var cls = status.paid ? 'cleared' : status.charged ? 'outstanding' : 'not-charged';
+        return '<button type="button" class="case-status ' + cls + ' case-stage-link" data-case-stage="' + stage + '" data-case-id="' + escapeHTML(row.id) + '" title="Charged PKR ' + fmt(status.due) + ' · Received PKR ' + fmt(status.received) + ' · Outstanding PKR ' + fmt(status.outstanding) + '">' +
+          stage + ' ' + state + '<small>PKR ' + fmt(status.outstanding) + ' due</small></button>';
+      }).join('') + '</div>';
       var classNo = row.item.class_no ? Number(row.item.class_no) : null;
       var classChip = classNo ? '<span class="entry-class-chip class-color-' + ((classNo - 1) % 6 + 1) + '">' + classNo + '</span>' : '—';
-      var completedLabel = row.completed ? '<span class="case-complete-label">COMPLETED</span><br>' : '';
+      var completedLabel = row.completed ? '<span class="case-complete-label">ALL CHARGED FEES CLEARED</span><br>' : '';
       return '<tr data-case-id="' + escapeHTML(row.id) + '" class="' + (row.completed ? 'case-completed-row' : '') + '">' +
         '<td>' + completedLabel + '<strong>' + escapeHTML(row.item.tm_no || 'NO TRADEMARK NUMBER') + '</strong></td>' +
         '<td>' + escapeHTML(row.item.folder_no || '—') + '</td>' +
@@ -572,7 +575,7 @@
         '<td>' + badges + '</td>' +
         '<td>' + classChip + '</td>' +
         '<td class="amt-due">' + fmt(outstanding) + '</td>' +
-        '<td><button class="btn sm open-case-placeholder" type="button" disabled title="FULL CASE VIEW WILL CONNECT HERE WHEN THE CASE SYSTEM IS READY" aria-label="Open case: case system connection coming soon">OPEN CASE</button><span class="case-link-note">COMING SOON</span></td>' +
+        '<td><button class="btn sm" type="button" data-open-case="' + escapeHTML(row.id) + '" aria-label="View this case ledger">VIEW LEDGER</button><span class="case-link-note">CASE ONLY</span></td>' +
         '</tr>';
     }).join('');
     if (!cases.length) body.innerHTML = '<tr><td colspan="7" class="empty">NO CASES MATCH THESE FILTERS</td></tr>';
@@ -586,20 +589,24 @@
       return !caseId || (entry.cases && entry.cases.id === caseId);
     });
     var caseIds = {};
+    if (caseId && (mem.cases || []).some(function(c){return c.id===caseId && c.client_id===currentClientId;})) caseIds[caseId]=true;
     scoped.forEach(function (entry) {
       if (entry.cases && entry.cases.id) caseIds[entry.cases.id] = true;
     });
     panel.style.display = 'grid';
     panel.innerHTML = ['S1', 'S2', 'S3', 'S4'].map(function (stage) {
       var due = 0;
-      var outstanding = 0;
+      var outstanding = 0, received = 0, charged = 0, cleared = 0;
       Object.keys(caseIds).forEach(function (id) {
         var stageStatus = caseStageTotals(id).stages[stage];
-        due += stageStatus.due;
+        due += stageStatus.due; received += stageStatus.received;
         outstanding += stageStatus.outstanding;
+        if(stageStatus.charged) charged++;
+        if(stageStatus.paid) cleared++;
       });
-      return '<div class="stage-due-card">' + stage + ' OUTSTANDING<strong>PKR ' + fmt(outstanding) +
-        '</strong>' + (due > 0 && outstanding === 0 ? 'CLEARED' : 'TOTAL CHARGED PKR ' + fmt(due)) + '</div>';
+      var state = !charged ? 'NOT CHARGED' : cleared===charged ? 'CLEARED' : 'DUE';
+      return '<div class="stage-due-card">' + stage + ' · ' + state + '<strong>PKR ' + fmt(outstanding) +
+        '</strong><small>Charged PKR ' + fmt(due) + ' · Received PKR ' + fmt(received) + '</small></div>';
     }).join('');
   }
   window.renderStageOutstanding = renderStageOutstanding;
@@ -680,6 +687,9 @@
     if (!caseId) return;
     var filter = document.getElementById('ledgerCaseFilter');
     filter.value = caseId;
+    var stageButton=event.target.closest('[data-case-stage]');
+    var stageFilter=document.getElementById('ledgerEntryStage');
+    if(stageFilter) stageFilter.value=stageButton?stageButton.getAttribute('data-case-stage'):'';
     refreshLedgerFilters();
     document.getElementById('clientLedgerTable').scrollIntoView({ behavior: 'smooth', block: 'start' });
   });

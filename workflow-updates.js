@@ -455,19 +455,69 @@
       if (saveBtn) saveBtn.disabled = false;
     }
   };
+  // Local preview is only for the office. Receipt printing uses the separate
+  // print area, and never consumes the image or its signed preview URL.
+  var receiptPreviewUrl = null;
+  var receivingUpload = null;
+  function clearReceivingEvidence() {
+    if(receiptPreviewUrl) URL.revokeObjectURL(receiptPreviewUrl);
+    receiptPreviewUrl=null;
+    receivingUpload=null;
+    var input=document.getElementById('rcEvidence'), preview=document.getElementById('rcEvidencePreview');
+    if(input) input.value='';
+    if(preview){preview.removeAttribute('src');preview.hidden=true;}
+  }
+  var receivingEvidenceInput=document.getElementById('rcEvidence');
+  if(receivingEvidenceInput) receivingEvidenceInput.addEventListener('change',function(){
+    var file=this.files && this.files[0];
+    receivingUpload=null;
+    var preview=document.getElementById('rcEvidencePreview');
+    if(receiptPreviewUrl) URL.revokeObjectURL(receiptPreviewUrl);
+    receiptPreviewUrl=null; preview.hidden=true;preview.removeAttribute('src');
+    if(!file)return;
+    if(!/^image\/(jpeg|png|webp)$/.test(file.type)||file.size>5*1024*1024){
+      this.value='';return toast('CHOOSE A JPEG, PNG OR WEBP IMAGE UNDER 5 MB.');
+    }
+    receiptPreviewUrl=URL.createObjectURL(file);preview.src=receiptPreviewUrl;preview.hidden=false;
+  });
+  var oldOpenReceivingWithProof=window.openReceivingModal;
+  if(typeof oldOpenReceivingWithProof==='function') window.openReceivingModal=function(){
+    clearReceivingEvidence();
+    return oldOpenReceivingWithProof.apply(this,arguments);
+  };
   var oldSaveReceiving = window.saveReceiving;
   if (typeof oldSaveReceiving === 'function') window.saveReceiving = async function () {
     var saveBtn = document.querySelector('#modalReceiving .mf .btn.ok, #modalReceiving .btn.prim');
     if (saveBtn && saveBtn.disabled) return;
     if (saveBtn) saveBtn.disabled = true;
     try {
+      var input=document.getElementById('rcEvidence');
+      var file=input && input.files && input.files[0];
+      if(file) {
+        if(!/^image\/(jpeg|png|webp)$/.test(file.type)||file.size>5*1024*1024)
+          return toast('CHOOSE A JPEG, PNG OR WEBP IMAGE UNDER 5 MB.');
+        if(!sb||!sb.storage)return toast('SUPABASE STORAGE IS NOT AVAILABLE.');
+        var client=document.getElementById('rcClient').value;
+        if(!client) return toast('SELECT THE CLIENT BEFORE ATTACHING PAYMENT PROOF.');
+        var requestId=window._receivingRequestId;
+        if(!receivingUpload || receivingUpload.file!==file || receivingUpload.client!==client || receivingUpload.requestId!==requestId) {
+          var ext=file.type==='image/jpeg'?'jpg':file.type.split('/')[1];
+          var path=client+'/'+crypto.randomUUID()+'.'+ext;
+          var upload=await sb.storage.from('ledger-evidence').upload(path,file,{contentType:file.type,upsert:false});
+          if(upload.error)return toast('PAYMENT PROOF UPLOAD FAILED: '+upload.error.message);
+          receivingUpload={file:file,client:client,requestId:requestId,path:path};
+        }
+        window._pendingReceivingEvidencePath=receivingUpload.path;
+      }
       var result = await oldSaveReceiving.apply(this, arguments);
+      if(!window._receivingRequestId) clearReceivingEvidence();
       await loadDashboard();
       if (currentClientId) await openClientLedger(currentClientId);
       return result;
     } catch (error) {
       toast('RECEIVING SAVE FAILED: ' + (error && error.message ? error.message : 'Unexpected error'));
     } finally {
+      window._pendingReceivingEvidencePath=null;
       if (saveBtn) saveBtn.disabled = false;
     }
   };
