@@ -262,25 +262,19 @@
     });
     if (currentViewMode) rows = rows.slice(0, 6);
     await signEvidence(rows);
-    Array.from(tbody.rows).forEach(function (tr, index) {
-      var entry = rows[index];
-      if (!entry || tr.cells.length < 10 || tr.dataset.decorated === '1') return;
+    var byId = new Map(rows.map(function (e) { return [String(e.id),e]; }));
+    Array.from(tbody.rows).forEach(function (tr) {
+      var entry = byId.get(tr.dataset.entryId);
+      if (!entry || tr.dataset.decorated === '1') return;
+      var evidenceCell = tr.querySelector('.entry-evidence-cell');
+      var detailsCell = tr.querySelector('.entry-details-cell');
+      if (!evidenceCell || !detailsCell) return;
       tr.dataset.decorated = '1';
-      tr.dataset.entryId = entry.id;
-      var evidenceCell = document.createElement('td');
-      evidenceCell.className = 'entry-evidence-cell';
       var evidenceUrl = entry.evidence_path && signedEvidenceByPath[entry.evidence_path];
       evidenceCell.innerHTML = evidenceUrl
         ? '<button class="evidence-thumb" type="button" aria-label="View supporting image" data-evidence-url="' + escapeHTML(evidenceUrl) + '"><img src="' + escapeHTML(evidenceUrl) + '" alt="Supporting image thumbnail" loading="lazy"></button>'
         : '<span class="evidence-empty">—</span>';
-      tr.cells[1].after(evidenceCell);
-      var caseRow = entry.cases || caseRowFor(entry.case_id);
-      var classNo = caseRow && Number(caseRow.class_no);
-      var classCell = document.createElement('td');
-      classCell.className = 'entry-class-cell';
-      classCell.innerHTML = classNo ? '<span class="entry-class-chip class-color-' + ((classNo - 1) % 6 + 1) + '">' + classNo + '</span>' : '<span class="evidence-empty">—</span>';
-      tr.cells[5].after(classCell);
-      if (tr.cells[8]) tr.cells[8].insertAdjacentHTML('beforeend', stageAndEntryRelationships(entry));
+      detailsCell.insertAdjacentHTML('beforeend', stageAndEntryRelationships(entry));
     });
   }
   window.openCaseStageLedger = function (caseId, stage) {

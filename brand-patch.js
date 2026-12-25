@@ -645,7 +645,7 @@
       if (query) {
         var client = (mem.clients || []).find(function (item) { return item.id === entry.client_id; }) || {};
         var searchable = [entry.entry_date, entry.entry_type, entry.stage, entry.details, entry.payment_method,
-          entry.receipt_no, client.client_code, client.client_name,
+          entry.receipt_no, client.client_code, client.client_name, ledgerCategory(entry), ledgerCaseNumber(entry), ledgerRegistrationNumber(entry), ledgerDisplayDate(entry.entry_date),
           entry.cases && entry.cases.tm_no, entry.cases && entry.cases.folder_no,
           entry.cases && entry.cases.application_name].join(' ').toUpperCase();
         if (searchable.indexOf(query) === -1) return false;
@@ -765,12 +765,12 @@
   function printEntry(entry) {
     if (entry.entry_type === 'receiving' && typeof printAck === 'function') return printAck(entry.id);
     var client = (mem.clients || []).find(function (row) { return row.id === entry.client_id; }) || {};
-    var tm = entry.cases && (entry.cases.tm_no || entry.cases.folder_no || entry.cases.application_name) || '—';
+    var tm = ledgerRegistrationNumber(entry);
     var area = document.getElementById('printArea');
     if (!area) return toast('PRINT AREA MISSING');
     area.innerHTML = '<div class="ack-sheet print-document">' + window.BRANDEX_PRINT_HEADER('CHARGE RECEIPT') +
-      '<div class="print-group"><div class="print-group-title">CLIENT DETAILS</div><div class="print-big">' + escapeHTML(client.client_code || '—') + '</div><div class="print-big-sub">' + escapeHTML(client.client_name || '—') + '</div></div>' +
-      '<div class="print-group"><div class="print-group-title">CASE DETAILS</div><div class="ack-row"><span>Trademark Number / Folder</span><strong>' + escapeHTML(tm) + '</strong></div><div class="ack-row"><span>Class</span><strong>' + escapeHTML(entry.cases && entry.cases.class_no || '—') + '</strong></div><div class="ack-row"><span>Application</span><strong>' + escapeHTML(entry.cases && entry.cases.application_name || '—') + '</strong></div><div class="ack-row"><span>Stage</span><strong>' + escapeHTML(entry.stage || 'General') + '</strong></div><div class="ack-row"><span>Date</span><strong>' + escapeHTML(entry.entry_date || '') + '</strong></div></div>' +
+      '<div class="print-group"><div class="print-group-title">CLIENT DETAILS</div><div class="print-big">' + escapeHTML(ledgerClientCode(client)) + '</div><div class="print-big-sub">' + escapeHTML(client.client_name || '—') + '</div></div>' +
+      '<div class="print-group"><div class="print-group-title">CASE DETAILS</div><div class="ack-row"><span>Category</span><strong>' + escapeHTML(ledgerCategory(entry)) + '</strong></div><div class="ack-row"><span>Case #</span><strong>' + escapeHTML(ledgerCaseNumber(entry)) + '</strong></div><div class="ack-row"><span>TM / CPR No.</span><strong>' + escapeHTML(tm) + '</strong></div><div class="ack-row"><span>Class</span><strong>' + escapeHTML(ledgerDisplayClass(entry)) + '</strong></div><div class="ack-row"><span>Application</span><strong>' + escapeHTML(ledgerCaseData(entry).application_name || '—') + '</strong></div><div class="ack-row"><span>Stage</span><strong>' + escapeHTML(ledgerDisplayStage(entry)) + '</strong></div><div class="ack-row"><span>Date</span><strong>' + escapeHTML(ledgerDisplayDate(entry.entry_date)) + '</strong></div></div>' +
       '<div class="print-group" style="border-bottom:0;"><div class="print-group-title">CHARGE SUMMARY</div><div class="ack-row"><span>Details</span><strong>' + escapeHTML(entry.details || '—') + '</strong></div><div class="ack-row total"><span>Amount Due</span><strong>PKR ' + fmt(entry.amount_due) + '</strong></div></div>' +
       '<div class="print-signs"><div>_________________________<br>Prepared by (Brandex)</div><div>_________________________<br>Client / Authorized Bearer</div></div>' +
       window.BRANDEX_PRINT_FOOTER() + '</div>';
@@ -1021,16 +1021,16 @@
             fetchLedgerPages(function (from, to, withCount, fallback) {
               var fields = fallback
                 ? '*, clients(client_code, client_name, email, phone, city, series(code,name,prefix)), cases(id, tm_no, folder_no, application_name)'
-                : '*, clients(client_code, client_name, email, phone, city, postal_address, series(code,name,prefix)), cases(id, tm_no, folder_no, application_name, class_no, drive_folder_id)';
+                : '*, clients(client_code, client_name, email, phone, city, postal_address, series(code,name,prefix)), cases(id, tm_no, folder_no, case_ref, application_name, class_no, drive_folder_id)';
               var q = withCount ? sb.from('ledger_entries').select(fields, {count:'exact'}) : sb.from('ledger_entries').select(fields);
               return q.order('entry_date',{ascending:false}).order('created_at',{ascending:false}).order('id',{ascending:false}).range(from,to);
-            },schedule,/postal_address|class_no|drive_folder_id|evidence_path|column .* does not exist/i),
+            },schedule,/postal_address|class_no|case_ref|drive_folder_id|evidence_path|column .* does not exist/i),
             fetchLedgerPages(function (from,to,withCount,fallback) {
               var fields = fallback ? 'id, client_id, tm_no, folder_no, application_name, status'
-                : 'id, client_id, tm_no, folder_no, application_name, status, class_no, drive_folder_id';
+                : 'id, client_id, tm_no, folder_no, case_ref, application_name, status, class_no, drive_folder_id';
               var q = withCount ? sb.from('cases').select(fields,{count:'exact'}) : sb.from('cases').select(fields);
               return q.order('created_at',{ascending:false}).order('id',{ascending:false}).range(from,to);
-            },schedule,/class_no|drive_folder_id|column .* does not exist/i)
+            },schedule,/class_no|case_ref|drive_folder_id|column .* does not exist/i)
           ]);
           mem.entries = results[0];
           mem.cases = results[1];
@@ -1153,7 +1153,7 @@
     var pool = window._visibleLedgerRows || window._ledgerRows || [];
     var selected = pool.filter(function (entry) { return entry.id != null && selectedLedgerEntries.has(String(entry.id)) && !entry.voided_at; });
     if (!selected.length) return toast('No active selected entries in this view');
-    printLedgerA4(selected, { scopeLabel: 'Selected rows (' + selected.length + ' active ' + (selected.length === 1 ? 'entry' : 'entries') + ')' });
+    printLedgerA4(selected, { selectedOnly: true, scopeLabel: 'Selected rows (' + selected.length + ' active ' + (selected.length === 1 ? 'entry' : 'entries') + ')' });
   };
 
   window.voidSelectedEntries = async function () {
@@ -1247,24 +1247,29 @@
     window._visibleLedgerRows = list;
     tbody.innerHTML = list.map(function (entry) {
       var voided = !!entry.voided_at;
-      var tm = entry.cases && (entry.cases.tm_no || entry.cases.folder_no) || '—';
-      var app = entry.cases && entry.cases.application_name || '—';
+      var tm = ledgerRegistrationNumber(entry);
+      var app = ledgerCaseData(entry).application_name || '—';
+      var cls = Number(ledgerDisplayClass(entry));
       var checked = !voided && entry.id != null && selectedLedgerEntries.has(String(entry.id)) ? ' checked' : '';
       var actions = voided ? '<span class="case-status">VOIDED</span>' :
         '<button class="btn sm" data-action="edit" data-entry="' + escape(entry.id) + '">EDIT</button> ' +
         '<button class="btn sm del" data-action="void" data-entry="' + escape(entry.id) + '">VOID</button> ' +
         '<button class="btn sm" data-action="print" data-entry="' + escape(entry.id) + '">PRINT</button>';
-      return '<tr class="' + escape(entry.entry_type) + '-row"' + (voided ? ' style="opacity:.45;text-decoration:line-through;"' : '') + '>' +
+      return '<tr class="' + escape(entry.entry_type) + '-row" data-entry-id="' + escape(entry.id) + '"' + (voided ? ' style="opacity:.45;text-decoration:line-through;"' : '') + '>' +
         '<td><input class="ledger-entry-check" type="checkbox" aria-label="Select ' + escape(entry.entry_date || '') + ' ' + escape(entry.entry_type) + ' entry" value="' + escape(entry.id) + '"' + (voided ? ' disabled' : checked) + ' onchange="toggleLedgerEntrySelection(this.value,this.checked)"></td>' +
-        '<td class="date-cell">' + escape(entry.entry_date || '') + '</td>' +
-        '<td><span class="entry-kind ' + escape(entry.entry_type) + '">' + (voided ? 'VOID · ' : '') + (entry.entry_type === 'receiving' ? 'PAYMENT' : 'CHARGE') + '</span></td>' +
-        '<td>' + stageBadge(entry.stage) + '</td><td class="folder-no"><strong>' + escape(tm) + '</strong></td>' +
+        '<td class="date-cell">' + escape(ledgerDisplayDate(entry.entry_date)) + '</td>' +
+        '<td class="entry-evidence-cell"><span class="evidence-empty">—</span></td>' +
+        '<td class="entry-category-cell">' + escape(ledgerCategory(entry)) + '</td>' +
+        '<td><span class="entry-kind ' + escape(entry.entry_type) + '">' + (voided ? 'VOID · ' : '') + (entry.entry_type === 'receiving' ? 'RECEIVED' : 'CHARGE') + '</span></td>' +
+        '<td>' + (ledgerDisplayStage(entry) === '—' ? '—' : stageBadge(entry.stage)) + '</td><td class="folder-no"><strong>' + escape(ledgerCaseNumber(entry)) + '</strong></td>' +
+        '<td class="tm-number-cell"><strong>' + escape(tm) + '</strong></td>' +
+        '<td class="entry-class-cell">' + (cls ? '<span class="entry-class-chip class-color-' + ((cls - 1) % 6 + 1) + '">' + cls + '</span>' : '—') + '</td>' +
         '<td class="application-cell">' + escape(app) + '</td>' +
-          '<td>' + escape(entry.details || '') + '</td>' +
+          '<td class="entry-details-cell">' + escape(entry.details || '') + '</td>' +
         '<td class="amt-due">' + (entry.amount_due ? fmt(entry.amount_due) : '') + '</td><td class="amt-rec">' + (entry.amount_received ? fmt(entry.amount_received) : '') + '</td>' +
         '<td class="no-print">' + actions + '</td></tr>';
     }).join('');
-    if (!list.length) tbody.innerHTML = '<tr><td colspan="10" class="empty">NO ENTRIES MATCH THESE FILTERS</td></tr>';
+    if (!list.length) tbody.innerHTML = '<tr><td colspan="14" class="empty">NO ENTRIES MATCH THESE FILTERS</td></tr>';
     var all = document.getElementById('selectAllLedgerEntries');
     if (all) {
       var boxes = document.querySelectorAll('.ledger-entry-check:not(:disabled)');

@@ -92,6 +92,7 @@
 </style>
 <link rel="stylesheet" href="ui-enhancements.css">
 <link rel="stylesheet" href="variation2.css">
+<link rel="stylesheet" href="ledger-report-columns.css">
 <link rel="stylesheet" href="office-light.css">
 <link rel="stylesheet" href="office-panel.css">
 </head>
@@ -233,7 +234,7 @@
       </select></div>
       <div class="fgroup"><label class="flbl" for="reportFrom">From date</label><input class="fi" id="reportFrom" type="date" aria-label="Report start date"></div>
       <div class="fgroup"><label class="flbl" for="reportTo">To date</label><input class="fi" id="reportTo" type="date" aria-label="Report end date"></div>
-      <div class="report-filter-actions"><button class="btn prim br-primary" data-action-icon="↗" onclick="runReport()">RUN REPORT</button><button class="btn" onclick="printSelectedA4()">PRINT / EXPORT A4</button></div>
+      <div class="report-filter-actions"><button class="btn prim br-primary" data-action-icon="↗" onclick="runReport()">RUN REPORT</button><button class="btn" onclick="printSelectedA4()">PRINT SELECTED</button><button class="btn" onclick="printReportA4()">PRINT REPORT A4</button></div>
       </div>
     </section>
     <div id="reportOutput" class="report-results" aria-live="polite"><div class="report-empty-state"><span>02</span><h2>Report results will appear here</h2><p>Select a range or filter, then run your report.</p></div></div>
@@ -275,14 +276,14 @@
           <div class="ledger-header section-heading entry-heading"><div><h2>Ledger entries</h2><p>Charges and receivings · select rows for printing or voiding.</p></div><span class="table-note">Currency: PKR</span></div>
           <div id="tmPaymentStatus" style="display:none;padding:12px 12px 0;"></div>
           <div class="entry-filters no-print" role="group" aria-label="Filter ledger entries">
-            <div class="fgroup"><label class="flbl" for="ledgerEntrySearch">Find in entries</label><input class="fi" id="ledgerEntrySearch" type="search" placeholder="TRADEMARK NUMBER, APPLICATION, DETAILS OR RECEIPT"></div>
+            <div class="fgroup"><label class="flbl" for="ledgerEntrySearch">Find in entries</label><input class="fi" id="ledgerEntrySearch" type="search" placeholder="CASE #, TM/CPR NO., APPLICATION, DETAILS OR RECEIPT"></div>
             <div class="fgroup"><label class="flbl" for="ledgerEntryType">Type</label><select class="fsel" id="ledgerEntryType"><option value="">ALL TYPES</option><option value="charge">CHARGES</option><option value="receiving">RECEIVINGS</option></select></div>
             <div class="fgroup"><label class="flbl" for="ledgerEntryStage">Stage</label><select class="fsel" id="ledgerEntryStage"><option value="">ALL STAGES</option><option value="S1">S1</option><option value="S2">S2</option><option value="S3">S3</option><option value="S4">S4</option><option value="general">GENERAL</option></select></div>
             <div class="fgroup"><label class="flbl" for="ledgerEntryClass">Class</label><select class="fsel" id="ledgerEntryClass"><option value="">ALL CLASSES</option></select></div>
             <button class="btn" id="clearLedgerEntryFilters" type="button">CLEAR FILTERS</button>
           </div>
           <div class="ledger-refresh-bar no-print"><button class="btn" id="refreshClientLedger" type="button">↻ REFRESH LEDGER</button><span id="ledgerRefreshStatus" role="status"></span></div>
-          <div style="overflow-x:auto;min-height:80px;"><table class="lt" id="clientLedgerTable" style="width:100%;min-width:1080px;"><thead><tr><th><input id="selectAllLedgerEntries" type="checkbox" aria-label="Select all ledger entries"></th><th>Date</th><th>Evidence</th><th>Type</th><th>Stage</th><th>Trademark Number / Folder</th><th>Class</th><th>Application Name</th><th>Details</th><th>Due</th><th>Received</th><th>Actions</th></tr></thead><tbody></tbody></table></div>
+          <div style="overflow-x:auto;min-height:80px;"><table class="lt" id="clientLedgerTable" style="width:100%;min-width:1080px;"><thead><tr><th><input id="selectAllLedgerEntries" type="checkbox" aria-label="Select all ledger entries"></th><th>Date</th><th>Evidence</th><th>Category</th><th>Type</th><th>Stage</th><th>Case #</th><th>TM / CPR No.</th><th>Class</th><th>Application Name</th><th>Details</th><th>Due</th><th>Received</th><th>Actions</th></tr></thead><tbody></tbody></table></div>
         </div>
       </section>
 

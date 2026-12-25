@@ -1,0 +1,58 @@
+/* Essential owner-marked report layout, scoped to the revised tables. */
+@media screen {
+  #clientLedgerTable { min-width:1450px!important; table-layout:fixed!important; }
+  #reportOutput table.report-screen-table { min-width:1320px; table-layout:fixed!important; }
+  #clientLedgerTable th,#clientLedgerTable td,#reportOutput table.report-screen-table th,#reportOutput table.report-screen-table td { min-width:0;max-width:none;overflow-wrap:anywhere; }
+  #clientLedgerTable td:nth-child(9) {min-width:0!important;max-width:none!important;}
+  #clientLedgerTable .date-cell,#reportOutput .date-cell {white-space:nowrap!important;}
+  #clientLedgerTable th:nth-child(1),#clientLedgerTable td:nth-child(1) {width:3%!important;}
+  #clientLedgerTable th:nth-child(2),#clientLedgerTable td:nth-child(2) {width:8%!important;}
+  #clientLedgerTable th:nth-child(3),#clientLedgerTable td:nth-child(3) {width:5%!important;}
+  #clientLedgerTable th:nth-child(4),#clientLedgerTable td:nth-child(4) {width:6%!important;}
+  #clientLedgerTable th:nth-child(5),#clientLedgerTable td:nth-child(5) {width:7%!important;}
+  #clientLedgerTable th:nth-child(6),#clientLedgerTable td:nth-child(6) {width:7%!important;}
+  #clientLedgerTable th:nth-child(7),#clientLedgerTable td:nth-child(7) {width:9%!important;}
+  #clientLedgerTable th:nth-child(8),#clientLedgerTable td:nth-child(8) {width:9%!important;}
+  #clientLedgerTable th:nth-child(9),#clientLedgerTable td:nth-child(9) {width:5%!important;}
+  #clientLedgerTable th:nth-child(10),#clientLedgerTable td:nth-child(10) {width:11%!important;}
+  #clientLedgerTable th:nth-child(11),#clientLedgerTable td:nth-child(11) {width:13%!important;}
+  #clientLedgerTable th:nth-child(12),#clientLedgerTable td:nth-child(12) {width:6%!important;}
+  #clientLedgerTable th:nth-child(13),#clientLedgerTable td:nth-child(13) {width:6%!important;}
+  #clientLedgerTable th:nth-child(14),#clientLedgerTable td:nth-child(14) {width:5%!important;}
+  #reportOutput table.report-screen-table th:nth-child(1),#reportOutput table.report-screen-table td:nth-child(1) {width:3%!important;}
+  #reportOutput table.report-screen-table th:nth-child(2),#reportOutput table.report-screen-table td:nth-child(2) {width:8%!important;}
+  #reportOutput table.report-screen-table th:nth-child(3),#reportOutput table.report-screen-table td:nth-child(3) {width:7%!important;}
+  #reportOutput table.report-screen-table th:nth-child(4),#reportOutput table.report-screen-table td:nth-child(4) {width:6%!important;}
+  #reportOutput table.report-screen-table th:nth-child(5),#reportOutput table.report-screen-table td:nth-child(5) {width:7%!important;}
+  #reportOutput table.report-screen-table th:nth-child(6),#reportOutput table.report-screen-table td:nth-child(6) {width:6%!important;}
+  #reportOutput table.report-screen-table th:nth-child(7),#reportOutput table.report-screen-table td:nth-child(7) {width:9%!important;}
+  #reportOutput table.report-screen-table th:nth-child(8),#reportOutput table.report-screen-table td:nth-child(8) {width:9%!important;}
+  #reportOutput table.report-screen-table th:nth-child(9),#reportOutput table.report-screen-table td:nth-child(9) {width:5%!important;}
+  #reportOutput table.report-screen-table th:nth-child(10),#reportOutput table.report-screen-table td:nth-child(10) {width:12%!important;}
+  #reportOutput table.report-screen-table th:nth-child(11),#reportOutput table.report-screen-table td:nth-child(11) {width:16%!important;}
+  #reportOutput table.report-screen-table th:nth-child(12),#reportOutput table.report-screen-table td:nth-child(12) {width:6%!important;}
+  #reportOutput table.report-screen-table th:nth-child(13),#reportOutput table.report-screen-table td:nth-child(13) {width:6%!important;}
+
+}
+@media print {
+  #printArea .ledger-statement-print { padding:4mm!important; }
+  #printArea .ledger-print-client-code {font:700 18pt/1.1 Arial,sans-serif!important;}
+  #printArea .print-selection-scope {margin:0 0 8px;padding:5px 7px;border-bottom:1px solid #D1D5DB;}
+  #printArea .ledger-category-print-table th,#printArea .ledger-category-print-table td {font-size:7.5pt!important;line-height:1.25!important;padding:4px 2px!important;min-width:0;max-width:none;}
+  #printArea .ledger-category-print-table th {font-size:7pt!important;}
+  #printArea .ledger-category-print-table .print-date-cell {white-space:nowrap!important;overflow-wrap:normal!important;}
+  #printArea .ledger-category-print-table .amt {white-space:nowrap!important;overflow-wrap:normal!important;}
+  #printArea .ledger-category-print-table thead {display:table-header-group;}
+  #printArea .ledger-category-print-table tr {break-inside:avoid;}
+  #printArea .ledger-category-print-table th:nth-child(1),#printArea .ledger-category-print-table td:nth-child(1) {width:11%!important;}
+  #printArea .ledger-category-print-table th:nth-child(2),#printArea .ledger-category-print-table td:nth-child(2) {width:6%!important;}
+  #printArea .ledger-category-print-table th:nth-child(3),#printArea .ledger-category-print-table td:nth-child(3) {width:8%!important;}
+  #printArea .ledger-category-print-table th:nth-child(4),#printArea .ledger-category-print-table td:nth-child(4) {width:7%!important;}
+  #printArea .ledger-category-print-table th:nth-child(5),#printArea .ledger-category-print-table td:nth-child(5) {width:10%!important;}
+  #printArea .ledger-category-print-table th:nth-child(6),#printArea .ledger-category-print-table td:nth-child(6) {width:10%!important;}
+  #printArea .ledger-category-print-table th:nth-child(7),#printArea .ledger-category-print-table td:nth-child(7) {width:5%!important;}
+  #printArea .ledger-category-print-table th:nth-child(8),#printArea .ledger-category-print-table td:nth-child(8) {width:13%!important;}
+  #printArea .ledger-category-print-table th:nth-child(9),#printArea .ledger-category-print-table td:nth-child(9) {width:14%!important;}
+  #printArea .ledger-category-print-table th:nth-child(10),#printArea .ledger-category-print-table td:nth-child(10) {width:8%!important;}
+  #printArea .ledger-category-print-table th:nth-child(11),#printArea .ledger-category-print-table td:nth-child(11) {width:8%!important;}
+}

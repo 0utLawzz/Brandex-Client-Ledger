@@ -37,7 +37,7 @@ const publicFiles = [
   'index.html','app.js','gaps.js','gaps-print.js','assets.js','brand-patch.js',
   'ui-interactions.js','feedback.js','google-drive-config.js','workflow-updates.js',
   'office-panel.js','phase2.js','styles.css','variation2.css','office-light.css',
-  'office-panel.css','phase2.css','workflow-updates.css','ui-enhancements.css','favicon.ico',
+  'office-panel.css','phase2.css','workflow-updates.css','ui-enhancements.css','ledger-report-columns.css','favicon.ico',
   'assets/brandex-favicon-20261003.png','assets/brandex-logo-12.png',
   'assets/brandex-logo-15.png','assets/brandex-social-preview-20261003.png',
   'assets/favicon.png','assets/logo-lockup.png','assets/logo-mark.png',

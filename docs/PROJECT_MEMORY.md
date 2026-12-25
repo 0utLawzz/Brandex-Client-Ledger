@@ -111,3 +111,9 @@ The user-confirmed workflow rules are implemented on `feature/post-release-annot
 - Original Workflow V3 is the chosen default; Dark Teal/Cream, Bright Teal, Yellow, Purple, Maroon and historical themes are optional Settings presets. Ship first to a review branch and obtain explicit preview approval before production. No React migration merely for visual polish.
 - Define a shared, framework-neutral Brandex standard for future apps; keep existing app architecture and financial records stable. Preserve Claude V2.1 package as supplied. From original 20-option sheet, 04 for light and 12 for dark surfaces are selected; 07/13/16 misspelled wordmark references stay style-only. Official master remains unchanged.
 - Existing private reminders gain a read-only office due-today/overdue dashboard using Pakistan local date; notes and reminder bodies stay out of every client export. No migration or outbound notification.
+
+## Owner-approved essential print review — 25 Dec 2026
+
+- Selected/filtered Ledger print is a client-safe subset. It must not include opening balance, full-account totals, the full-account row count, or amounts from unselected entries, even if every visible row is selected. A full unfiltered Ledger statement alone may show the actual overall balance. Report Print Selected requires a selection; Print Report A4 is a distinct action.
+- Display separate Category (TM, CP, COM, NTN/Tax, OPP, OTHER), Type (CHARGE/RECEIVED), relevant Stage, Case #, TM/CPR number, Class, application and details. Date display DD-MMM-YY; a category inferred from existing fields is display-only and unclassified evidence remains OTHER. Never invent an identifier or stage. A and X client prefixes remain distinct, and no financial or database schema changes are authorized in this preview.
+- Preview-only branch requested; do not merge or promote production until explicit owner approval.
