@@ -1,0 +1,80 @@
+/* Brandex shared brand palette — additive screen-only preset.
+   Layout, accounting logic, print surfaces and semantic statuses are unchanged. */
+@media screen {
+  html[data-ledger-theme="office"][data-ledger-preset="brandex"] {
+    --brand-purple:#7028E8; --brand-orange:#FF5800;
+    --brand-purple-text:#5420AC; --brand-orange-text:#B43A00; --brand-header:#28104B;
+    --bg:#FCF7F2; --bg-alt-subtle:#FAF7FE; --bg-alt:#F0E7FC;
+    --surface:#fff; --panel:#fff; --paper:#fff; --paper-sub:#F7F3FB; --card:#fff;
+    --ink:#221B2B; --text:#221B2B; --muted:#595062;
+    --black:#28104B; --border:#28104B; --border-strong:#28104B; --bar-bg:#28104B;
+    --accent:var(--brand-purple-text); --accent-hover:#3D157E; --accent-soft:#F1E9FF;
+    --action-fill:var(--brand-purple-text); --action-hover:#3D157E;
+    --ui-line:2px solid #28104B; --ui-shadow:4px 4px 0 #28104B;
+  }
+  html[data-ledger-theme="office"][data-ledger-preset="brandex"] .navbar {
+    background:var(--brand-header)!important;color:#fff!important;border-bottom:3px solid var(--brand-orange)!important;
+  }
+  html[data-ledger-theme="office"][data-ledger-preset="brandex"] .nb-logo.brandex-approved-wordmark {
+    width:158px!important;height:49px!important;object-fit:cover!important;object-position:center!important;
+    background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;flex-shrink:0;
+  }
+  html[data-ledger-theme="office"][data-ledger-preset="brandex"] .nb-brand-text,
+  html[data-ledger-theme="office"][data-ledger-preset="brandex"] .nb-brand-sub,
+  html[data-ledger-theme="office"][data-ledger-preset="brandex"] .nb-stat,
+  html[data-ledger-theme="office"][data-ledger-preset="brandex"] .nb-stat strong {color:#fff!important;}
+  html[data-ledger-theme="office"][data-ledger-preset="brandex"] .nb-brand-text {font-size:14px!important;line-height:1.15!important;}
+  html[data-ledger-theme="office"][data-ledger-preset="brandex"] .nb-brand-sub {color:#E7D8FF!important;}
+  html[data-ledger-theme="office"][data-ledger-preset="brandex"] .nb-nav {background:#38205D!important;border-color:#8062B8!important;}
+  html[data-ledger-theme="office"][data-ledger-preset="brandex"] .ni {color:#fff!important;}
+  html[data-ledger-theme="office"][data-ledger-preset="brandex"] .ni:hover {background:#503174!important;color:#fff!important;}
+  html[data-ledger-theme="office"][data-ledger-preset="brandex"] .ni.active,
+  html[data-ledger-theme="office"][data-ledger-preset="brandex"] .ni.active:hover {background:var(--brand-purple-text)!important;color:#fff!important;border-bottom-color:var(--brand-orange)!important;}
+  html[data-ledger-theme="office"][data-ledger-preset="brandex"] .feedback-settings summary,
+  html[data-ledger-theme="office"][data-ledger-preset="brandex"] .navbar #signOutButton {background:#38205D!important;color:#fff!important;border-color:#8062B8!important;}
+  html[data-ledger-theme="office"][data-ledger-preset="brandex"] .feedback-settings summary:hover,
+  html[data-ledger-theme="office"][data-ledger-preset="brandex"] .feedback-settings[open] summary,
+  html[data-ledger-theme="office"][data-ledger-preset="brandex"] .navbar #signOutButton:hover {background:var(--brand-purple-text)!important;}
+  html[data-ledger-theme="office"][data-ledger-preset="brandex"] .ph {border-left-color:var(--brand-orange)!important;}
+  html[data-ledger-theme="office"][data-ledger-preset="brandex"] .ph-title,
+  html[data-ledger-theme="office"][data-ledger-preset="brandex"] .detail-title,
+  html[data-ledger-theme="office"][data-ledger-preset="brandex"] .chart-title,
+  html[data-ledger-theme="office"][data-ledger-preset="brandex"] .section-heading h2 {color:var(--brand-header)!important;}
+  html[data-ledger-theme="office"][data-ledger-preset="brandex"] .page-kicker,
+  html[data-ledger-theme="office"][data-ledger-preset="brandex"] .client-card .cc-no,
+  html[data-ledger-theme="office"][data-ledger-preset="brandex"] .c-code {color:var(--brand-purple-text)!important;}
+  html[data-ledger-theme="office"][data-ledger-preset="brandex"] .dashboard-kpis .sc:nth-child(1),
+  html[data-ledger-theme="office"][data-ledger-preset="brandex"] .dashboard-kpis .sc:nth-child(4) {--card-strip:var(--brand-purple);}
+  html[data-ledger-theme="office"][data-ledger-preset="brandex"] .dashboard-kpis .sc:nth-child(5) {--card-strip:var(--brand-orange);}
+  /* Charge vs receipt continue to use separate semantic colors. */
+  html[data-ledger-theme="office"][data-ledger-preset="brandex"] .btn.br-primary[onclick*="openChargeModal"] {--br-fill:var(--brand-orange-text);--br-hover:#8A2C00;}
+  html[data-ledger-theme="office"][data-ledger-preset="brandex"] .btn.br-primary[onclick*="openChargeModal"]:hover:not(:disabled) {--br-fill:#8A2C00;}
+  html[data-ledger-theme="office"][data-ledger-preset="brandex"] .btn.ok:not(.br-primary) {background:#0A6B52!important;}
+  html[data-ledger-theme="office"][data-ledger-preset="brandex"] .btn.br-primary.ok {--br-fill:#0A6B52;--br-hover:#075540;}
+  html[data-ledger-theme="office"][data-ledger-preset="brandex"] .btn.br-primary.ok:hover:not(:disabled) {--br-fill:#075540;}
+  html[data-ledger-theme="office"][data-ledger-preset="brandex"] .client-card .cc-edit {background:var(--brand-purple-text)!important;color:#fff!important;}
+  html[data-ledger-theme="office"][data-ledger-preset="brandex"] .client-card .cc-edit:hover {background:#3D157E!important;}
+  html[data-ledger-theme="office"][data-ledger-preset="brandex"] .main .lt th,
+  html[data-ledger-theme="office"][data-ledger-preset="brandex"] #reportOutput table.report-screen-table th,
+  html[data-ledger-theme="office"][data-ledger-preset="brandex"] .mh {background:var(--brand-header)!important;color:#fff!important;border-bottom-color:var(--brand-orange)!important;}
+  html[data-ledger-theme="office"][data-ledger-preset="brandex"] .chart-swatch.charge,
+  html[data-ledger-theme="office"][data-ledger-preset="brandex"] .chart-bar.charge {background:var(--brand-orange-text)!important;}
+  html[data-ledger-theme="office"][data-ledger-preset="brandex"] .report-hero-mark,
+  html[data-ledger-theme="office"][data-ledger-preset="brandex"] .report-overview,
+  html[data-ledger-theme="office"][data-ledger-preset="brandex"] .auth-card,
+  html[data-ledger-theme="office"][data-ledger-preset="brandex"] .auth-brand,
+  html[data-ledger-theme="office"][data-ledger-preset="brandex"] .workspace-footer,
+  html[data-ledger-theme="office"][data-ledger-preset="brandex"] .toast {border-color:var(--brand-purple)!important;}
+  html[data-ledger-theme="office"][data-ledger-preset="brandex"] .series-banner,
+  html[data-ledger-theme="office"][data-ledger-preset="brandex"] .c-series-tag,
+  html[data-ledger-theme="office"][data-ledger-preset="brandex"] .client-card .cc-series {background:var(--brand-header)!important;color:#fff!important;}
+  html[data-ledger-theme="office"][data-ledger-preset="brandex"] :is(button,a,input,select,textarea):focus-visible {outline:2px solid var(--brand-purple-text)!important;outline-offset:3px;}
+  html[data-ledger-theme="office"][data-ledger-preset="brandex"] .navbar :is(button,a,summary):focus-visible {outline-color:#fff!important;}
+  @media (max-width:950px) {
+    html[data-ledger-theme="office"][data-ledger-preset="brandex"] .nb-logo.brandex-approved-wordmark {width:125px!important;height:40px!important;}
+  }
+  @media (max-width:650px) {
+    html[data-ledger-theme="office"][data-ledger-preset="brandex"] .nb-logo.brandex-approved-wordmark {width:118px!important;height:36px!important;}
+    html[data-ledger-theme="office"][data-ledger-preset="brandex"] .nb-brand-text {font-size:12px!important;}
+  }
+}

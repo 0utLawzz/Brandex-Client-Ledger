@@ -8,7 +8,7 @@
 <meta name="robots" content="index, follow">
 <meta name="theme-color" id="themeColorMeta" content="#0C0C0C">
 <script>
-(function(){var preset='original';try{var saved=localStorage.getItem('brandex-ledger-theme');if(['original','obsidian','yellow','workflow','teal','purple','maroon','darkteal'].indexOf(saved)>=0)preset=saved;}catch(_){}var root=document.documentElement;root.setAttribute('data-ledger-preset',preset);if(preset!=='obsidian')root.setAttribute('data-ledger-theme','office');var m=document.getElementById('themeColorMeta');if(m)m.setAttribute('content',preset==='obsidian'||preset==='workflow'||preset==='original'?'#121418':'#FFFFFF');})();
+(function(){var preset='brandex';try{var saved=localStorage.getItem('brandex-ledger-theme');if(['brandex','original','obsidian','yellow','workflow','teal','purple','maroon','darkteal'].indexOf(saved)>=0)preset=saved;}catch(_){}var root=document.documentElement;root.setAttribute('data-ledger-preset',preset);if(preset!=='obsidian')root.setAttribute('data-ledger-theme','office');var m=document.getElementById('themeColorMeta');if(m)m.setAttribute('content',preset==='brandex'?'#28104B':preset==='obsidian'||preset==='workflow'||preset==='original'?'#121418':'#FFFFFF');})();
 </script>
 <link rel="icon" type="image/png" href="assets/brandex-mark-12-source.png">
 <link rel="apple-touch-icon" href="assets/brandex-mark-12-source.png">
@@ -95,6 +95,7 @@
 <link rel="stylesheet" href="ledger-report-columns.css">
 <link rel="stylesheet" href="office-light.css">
 <link rel="stylesheet" href="office-panel.css">
+<link rel="stylesheet" href="brandex-shared.css">
 </head>
 <body>
 
@@ -119,7 +120,8 @@
         <div class="theme-switcher theme-presets" role="radiogroup" aria-label="Display theme">
           <span class="theme-switcher-label">SELECT PRESET</span>
           <div class="theme-switcher-options">
-            <button type="button" class="theme-opt" data-theme-value="original" role="radio" aria-checked="true">ORIGINAL WORKFLOW · DEFAULT</button>
+            <button type="button" class="theme-opt" data-theme-value="brandex" role="radio" aria-checked="true">BRANDEX PURPLE / ORANGE · DEFAULT</button>
+            <button type="button" class="theme-opt" data-theme-value="original" role="radio" aria-checked="false">ORIGINAL WORKFLOW</button>
             <button type="button" class="theme-opt" data-theme-value="darkteal" role="radio" aria-checked="false">DARK TEAL / CREAM</button>
             <button type="button" class="theme-opt" data-theme-value="teal" role="radio" aria-checked="false">BRIGHT TEAL</button>
             <button type="button" class="theme-opt" data-theme-value="yellow" role="radio" aria-checked="false">BUILTY YELLOW</button>

@@ -37,12 +37,13 @@ const publicFiles = [
   'index.html','app.js','gaps.js','gaps-print.js','assets.js','brand-patch.js',
   'ui-interactions.js','feedback.js','google-drive-config.js','workflow-updates.js',
   'office-panel.js','phase2.js','styles.css','variation2.css','office-light.css',
-  'office-panel.css','phase2.css','workflow-updates.css','ui-enhancements.css','ledger-report-columns.css','favicon.ico',
+  'office-panel.css','phase2.css','workflow-updates.css','ui-enhancements.css','ledger-report-columns.css','brandex-shared.css','favicon.ico',
   'assets/brandex-favicon-20261003.png','assets/brandex-logo-12.png',
   'assets/brandex-logo-15.png','assets/brandex-social-preview-20261003.png',
   'assets/favicon.png','assets/logo-lockup.png','assets/logo-mark.png',
   'assets/brandex-app-icon-06-v21.png','assets/brandex-favicon-06-v21.png','assets/brandex-apple-06-v21.png',
-  'assets/brandex-mark-04-source.png','assets/brandex-mark-12-source.png'
+  'assets/brandex-mark-04-source.png','assets/brandex-mark-12-source.png',
+  'assets/brandex-wordmark-approved-20261226.png'
 ];
 for (const file of publicFiles) {
   if (!fs.existsSync(file)) continue;

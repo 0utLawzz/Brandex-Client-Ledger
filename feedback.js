@@ -59,23 +59,29 @@
   var themeButtons = Array.prototype.slice.call(document.querySelectorAll('.theme-opt[data-theme-value]'));
   var themeColorMeta = document.getElementById('themeColorMeta');
   function applyTheme(theme, persist) {
-    var next = ['original','darkteal','teal','yellow','purple','maroon','workflow','obsidian'].indexOf(theme) >= 0 ? theme : 'original';
+    var next = ['brandex','original','darkteal','teal','yellow','purple','maroon','workflow','obsidian'].indexOf(theme) >= 0 ? theme : 'brandex';
     document.documentElement.setAttribute('data-ledger-preset',next);
     if (next !== 'obsidian') {
       document.documentElement.setAttribute('data-ledger-theme', 'office');
     } else {
       document.documentElement.removeAttribute('data-ledger-theme');
     }
-    var darkHeader = ['original','darkteal','workflow','obsidian'].indexOf(next)>=0;
+    var darkHeader = ['brandex','original','darkteal','workflow','obsidian'].indexOf(next)>=0;
     var lightMark = 'assets/brandex-mark-04-source.png';
     var darkMark = 'assets/brandex-mark-12-source.png';
     var headerMark = document.querySelector('.nb-logo');
     var authMark = document.querySelector('.auth-brand img');
     function selectMark(img,dark){if(!img)return;img.src=dark?darkMark:lightMark;img.classList.toggle('brandex-mark-dark',dark);img.classList.toggle('brandex-mark-light',!dark);}
-    selectMark(headerMark,darkHeader);selectMark(authMark,next==='obsidian');
+    selectMark(headerMark,darkHeader);
+    if (headerMark) {
+      headerMark.classList.toggle('brandex-approved-wordmark', next === 'brandex');
+      headerMark.alt = next === 'brandex' ? 'GET LEGAL — Brandex registered wordmark' : 'Brandex';
+      if (next === 'brandex') headerMark.src = 'assets/brandex-wordmark-approved-20261226.png';
+    }
+    selectMark(authMark,next==='obsidian');
     document.querySelectorAll('link[rel="icon"],link[rel="apple-touch-icon"]').forEach(function(link){link.href=darkHeader?darkMark:lightMark;});
     if (themeColorMeta) {
-      themeColorMeta.setAttribute('content', next === 'obsidian' || next === 'workflow' || next === 'original' ? '#121418' : '#FFFFFF');
+      themeColorMeta.setAttribute('content', next === 'brandex' ? '#28104B' : next === 'obsidian' || next === 'workflow' || next === 'original' ? '#121418' : '#FFFFFF');
     }
     themeButtons.forEach(function (btn) {
       var active = btn.getAttribute('data-theme-value') === next;
@@ -87,8 +93,8 @@
     }
   }
   if (themeButtons.length) {
-    var savedTheme = 'original';
-    try { var saved=localStorage.getItem('brandex-ledger-theme'); if (['original','darkteal','teal','yellow','purple','maroon','workflow','obsidian'].indexOf(saved)>=0) savedTheme=saved; } catch (_) { /* ignore */ }
+    var savedTheme = 'brandex';
+    try { var saved=localStorage.getItem('brandex-ledger-theme'); if (['brandex','original','darkteal','teal','yellow','purple','maroon','workflow','obsidian'].indexOf(saved)>=0) savedTheme=saved; } catch (_) { /* ignore */ }
     applyTheme(savedTheme, false);
     themeButtons.forEach(function (btn, index) {
       btn.addEventListener('click', function () {
