@@ -11,7 +11,7 @@ function printDateLabel() {
 function brandPrintHeader(title) {
   return '<header class="print-brand-header">' +
     '<div class="print-brand-ident">' +
-      '<img src="assets/brandex-logo-15.png" alt="Brandex logo" class="print-brand-logo">' +
+      '<img src="assets/brandex-mark-04-source.png" alt="Brandex logo" class="print-brand-logo">' +
       '<div class="print-brand-copy">' +
         '<strong>BRANDEX LAW ASSOCIATE</strong>' +
         '<span>IP Law Firm · Rawalpindi, Pakistan</span>' +
@@ -97,7 +97,12 @@ function triggerSafePrint(area, jobTitle) {
     document.title = prevTitle && !prevTitle.endsWith('_A4') ? prevTitle : restoredTitle;
   };
   window.addEventListener('afterprint', cleanup, { once: true });
-  setTimeout(function () {
+  // Reports are injected just before printing. Give the approved logo time to decode.
+  const logo = area.querySelector('.print-brand-logo');
+  const logoReady = logo && typeof logo.decode === 'function'
+    ? Promise.race([logo.decode().catch(function () {}), new Promise(function (resolve) { setTimeout(resolve, 1800); })])
+    : Promise.resolve();
+  logoReady.then(function () { setTimeout(function () {
     try {
       window.print();
     } catch (err) {
@@ -105,7 +110,7 @@ function triggerSafePrint(area, jobTitle) {
     } finally {
       setTimeout(cleanup, 1200);
     }
-  }, 150);
+  }, 150); });
 }
 
 function printAck(entryId) {
